@@ -14,9 +14,6 @@ RUN dotnet publish AlphaDucation.Api.csproj -c Release -o /app/publish /p:UseApp
 FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS final
 WORKDIR /app
 
-# Create writable data directory for optional SQLite fallback when running as non-root
-RUN mkdir -p /app/data && chown -R $APP_UID:$APP_UID /app/data
-
 COPY --from=build /app/publish ./
 
 ENV ASPNETCORE_ENVIRONMENT=Production \

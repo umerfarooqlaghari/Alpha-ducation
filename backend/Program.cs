@@ -24,12 +24,15 @@ builder.Services.Configure<CloudflareOptions>(builder.Configuration.GetSection(C
 builder.Services.Configure<UpstashRedisOptions>(builder.Configuration.GetSection(UpstashRedisOptions.SectionName));
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));
 
-// Database: EF Core with SQLite (matches Cloudflare D1 SQLite dialect for local dev & migrations)
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
-    ?? "Data Source=alphaducation.db";
+// Database: EF Core with Postgres
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
+if (string.IsNullOrWhiteSpace(connectionString))
+{
+    throw new InvalidOperationException("ConnectionStrings__DefaultConnection must be set to a Postgres connection string.");
+}
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
-    options.UseSqlite(connectionString));
+    options.UseNpgsql(connectionString));
 
 // ASP.NET Core Identity
 builder.Services
@@ -47,9 +50,10 @@ builder.Services
 
 // JWT Authentication
 var jwtOptions = builder.Configuration.GetSection(JwtOptions.SectionName).Get<JwtOptions>() ?? new JwtOptions();
-var signingKey = string.IsNullOrWhiteSpace(jwtOptions.Key)
-    ? "CHANGE_ME_DEV_ONLY_JWT_SECRET_KEY_AT_LEAST_32_CHARS"
-    : jwtOptions.Key;
+if (string.IsNullOrWhiteSpace(jwtOptions.Key) || jwtOptions.Key.Length < 32)
+{
+    throw new InvalidOperationException("Jwt__Key must be configured with at least 32 characters.");
+}
 
 builder.Services
     .AddAuthentication(options =>
@@ -67,7 +71,7 @@ builder.Services
             ValidateIssuerSigningKey = true,
             ValidIssuer = jwtOptions.Issuer,
             ValidAudience = jwtOptions.Audience,
-            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(signingKey))
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtOptions.Key))
         };
     });
 
@@ -150,6 +154,12 @@ builder.Services.AddSwaggerGen(options =>
 
 var app = builder.Build();
 
+// shortcut: instances starting at once can race on a new migration, move this to a deploy step when running several
+using (var scope = app.Services.CreateScope())
+{
+    scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Database.Migrate();
+}
+
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
@@ -162,3 +172,5 @@ app.UseAuthorization();
 app.MapControllers();
 
 app.Run();
+
+public partial class Program;

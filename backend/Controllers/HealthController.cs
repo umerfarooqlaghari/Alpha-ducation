@@ -35,7 +35,7 @@ public sealed class HealthController : ControllerBase
             timestampUtc = DateTime.UtcNow,
             services = new
             {
-                cloudflareD1 = _d1Service.IsConfigured ? "configured" : "local-sqlite-fallback",
+                cloudflareD1 = _d1Service.IsConfigured ? "configured" : "not-configured",
                 cloudflareR2 = _r2Storage.IsConfigured ? "configured" : "not-configured",
                 cloudflareQueue = _queueService.IsConfigured ? "configured" : "not-configured",
                 upstashRedis = _redisOptions.IsConfigured ? "configured" : "in-memory-fallback"
