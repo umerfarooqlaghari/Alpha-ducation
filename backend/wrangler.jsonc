@@ -4,6 +4,8 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-23",
   "compatibility_flags": ["nodejs_compat"],
+  // Variables are managed in the Cloudflare dashboard; without this, each deploy deletes them.
+  "keep_vars": true,
   "containers": [
     {
       "class_name": "DotnetBackend",
