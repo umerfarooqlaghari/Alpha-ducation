@@ -1,8 +1,10 @@
+# .NET build artifacts & local files
 bin/
 obj/
 .env
 .env.*
 !.env.example
+appsettings.Development.json
 *.db
 *.db-shm
 *.db-wal
@@ -12,3 +14,12 @@ obj/
 *.suo
 *.log
 .DS_Store
+
+# Cloudflare Worker wrapper files (excluded from .NET Docker image)
+node_modules/
+.wrangler/
+src/index.ts
+wrangler.jsonc
+package.json
+package-lock.json
+tsconfig.json

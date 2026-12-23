@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+backend/appsettings.Development.json
 
 # .NET build artifacts & local databases
 bin/
@@ -14,8 +15,9 @@ backend/*.db-wal
 *.cache
 .vs/
 
-# Node / Next.js
+# Node / Next.js / Cloudflare Wrangler
 node_modules/
+.wrangler/
 .next/
 out/
 .vercel
@@ -27,3 +29,5 @@ next-env.d.ts
 npm-debug.log*
 .DS_Store
 Thumbs.db
+backend/appsettings.Development.json
+backend/appsettings.Development.json

@@ -4,6 +4,7 @@
     <TargetFramework>net8.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
+    <DefaultItemExcludes>$(DefaultItemExcludes);node_modules/**;.wrangler/**;src/**;package.json;package-lock.json;tsconfig.json;wrangler.jsonc</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
