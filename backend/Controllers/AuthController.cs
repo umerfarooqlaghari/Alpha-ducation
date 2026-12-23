@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using AlphaDucation.Api.Models;
 using AlphaDucation.Api.Services;
@@ -25,8 +26,8 @@ public sealed class AuthController : ControllerBase
         _tokenService = tokenService;
     }
 
-    public sealed record RegisterRequest(string Email, string Password, string FullName);
-    public sealed record LoginRequest(string Email, string Password);
+    public sealed record RegisterRequest([Required] string Email, [Required] string Password, [Required] string FullName);
+    public sealed record LoginRequest([Required] string Email, [Required] string Password);
 
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request)

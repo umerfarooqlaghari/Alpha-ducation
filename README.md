@@ -52,8 +52,11 @@ dotnet test backend.Tests
 
 ```bash
 cd frontend
+npm install
 npm run dev
 ```
+
+Set `NEXT_PUBLIC_API_URL` to the API address, for example in `frontend/.env`. It defaults to `http://localhost:5050/api` and is fixed at build time, so rebuild after changing it. Only the Next.js server calls the API: it keeps the login token in an HTTP-only cookie that page scripts cannot read.
 
 Runs on `http://localhost:3000`. Environment template: `frontend/.env.example`.
 

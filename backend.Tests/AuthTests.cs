@@ -44,6 +44,28 @@ public sealed class AuthTests : IAsyncLifetime
         Assert.Equal(email, me.GetProperty("email").GetString());
     }
 
+    // The frontend sorts these messages into form fields by the words asserted here (frontend/src/app/actions.ts).
+    [Theory]
+    [InlineData("", "new@example.com", "Passw0rd1", "FullName")]
+    [InlineData("Test Student", "not-an-email", "Passw0rd1", "Email")]
+    [InlineData("Test Student", "new@example.com", "weak", "Password")]
+    [InlineData("Test Student", "taken@example.com", "Passw0rd1", "Email 'taken@example.com' is already taken")]
+    public async Task Rejected_sign_up_says_what_is_wrong(string fullName, string email, string password, string expected)
+    {
+        await using var app = CreateApp("test-only-key-that-is-at-least-32-chars");
+        var client = app.CreateClient();
+        await client.PostAsJsonAsync("/api/auth/register", new { email = "taken@example.com", password = "Passw0rd1", fullName = "First Student" });
+
+        var response = await client.PostAsJsonAsync("/api/auth/register", new { email, password, fullName });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var errors = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("errors");
+        var messages = errors.ValueKind == JsonValueKind.Array
+            ? errors.EnumerateArray()
+            : errors.EnumerateObject().SelectMany(field => field.Value.EnumerateArray());
+        Assert.Contains(messages, message => message.GetString()!.Contains(expected));
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("too-short")]
