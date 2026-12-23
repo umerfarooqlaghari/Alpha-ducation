@@ -6,7 +6,8 @@ Monorepo containing the .NET 8 Web API backend and Next.js (TypeScript, ESLint, 
 
 ```text
 Alpha-ducation/
-├── backend/    # .NET 8 Web API (EF Core, ASP.NET Core Identity, JWT, Cloudflare D1/R2/Queues, Upstash Redis)
+├── backend/    # .NET 8 Web API (EF Core on Postgres, ASP.NET Core Identity, JWT, Cloudflare D1/R2/Queues, Upstash Redis)
+├── backend.Tests/  # API tests (xUnit, needs a Postgres server)
 ├── frontend/   # Next.js (TypeScript, ESLint, Tailwind CSS, App Router) — port 3000
 └── admin/      # Next.js (TypeScript, ESLint, Tailwind CSS, App Router) — port 3001
 ```
@@ -15,11 +16,19 @@ Alpha-ducation/
 
 ### 1. Backend (`backend/`)
 
-Copy `.env.example` to `.env` (already created locally, gitignored) and fill in your credentials:
+Start a local Postgres (any Postgres server works):
 
+```bash
+docker run -d --name alphaducation-db -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:17
+```
+
+Copy `.env.example` to `.env` (gitignored) and fill in your credentials. The `appsettings` files hold no credentials; values in `.env` override them. Only the first two are needed for sign-up and login:
+
+- **Postgres**: `ConnectionStrings__DefaultConnection`. The value in `.env.example` matches the container above, and a commented line shows the format for PlanetScale. The API creates or updates its tables in this database each time it starts.
+- **JWT key**: `Jwt__Key`, at least 32 characters. The API does not start without it. Generate one with `openssl rand -base64 48`.
 - **Cloudflare (shared)**: `Cloudflare__AccountId`, `Cloudflare__ApiToken`
 - **Cloudflare D1**: `Cloudflare__D1__DatabaseId`
-  - EF Core + ASP.NET Core Identity uses `Microsoft.EntityFrameworkCore.Sqlite` (matching Cloudflare D1's SQLite dialect) for local development and generating D1-compatible SQL migrations (`dotnet ef migrations script`), while `ICloudflareD1Service` queries remote Cloudflare D1 via Cloudflare's REST API.
+  - Optional. `ICloudflareD1Service` queries D1 via Cloudflare's REST API; user accounts do not use it.
 - **Cloudflare R2**: `Cloudflare__R2__AccessKeyId`, `Cloudflare__R2__SecretAccessKey`, `Cloudflare__R2__BucketName`, `Cloudflare__R2__PublicUrl`
 - **Cloudflare Queues**: `Cloudflare__Queue__QueueId` (or `Cloudflare__Queue__ProducerWorkerUrl` + `Cloudflare__Queue__ProducerSecret`)
 - **Upstash Redis**: `UpstashRedis__ConnectionString` (falls back to in-memory distributed cache locally if unset)
@@ -32,6 +41,12 @@ dotnet run
 ```
 
 API runs on `http://localhost:5050` with Swagger UI at `http://localhost:5050/swagger` and health check at `http://localhost:5050/api/health`.
+
+Run the tests. Each test creates its own temporary database and drops it afterwards. They use the local container above unless you set `TEST_POSTGRES` to another server, for example `Host=localhost;Port=5433;Username=postgres;Password=postgres`:
+
+```bash
+dotnet test backend.Tests
+```
 
 ### 2. Frontend (`frontend/`)
 

@@ -1,0 +1,98 @@
+import { Container, getContainer } from "@cloudflare/containers";
+
+export interface Env {
+  DOTNET_BACKEND: DurableObjectNamespace<DotnetBackend>;
+
+  // ASP.NET Core runtime & database
+  ASPNETCORE_ENVIRONMENT?: string;
+  ConnectionStrings__DefaultConnection?: string;
+
+  // JWT Authentication
+  Jwt__Key?: string;
+  Jwt__Issuer?: string;
+  Jwt__Audience?: string;
+  Jwt__ExpiryMinutes?: string;
+
+  // CORS Allowed Origins
+  Cors__AllowedOrigins__0?: string;
+  Cors__AllowedOrigins__1?: string;
+
+  // Cloudflare (shared Account ID & global API Token)
+  Cloudflare__AccountId?: string;
+  Cloudflare__ApiToken?: string;
+  Cloudflare__BaseUrl?: string;
+
+  // Cloudflare D1
+  Cloudflare__D1__DatabaseId?: string;
+
+  // Cloudflare R2
+  Cloudflare__R2__AccessKeyId?: string;
+  Cloudflare__R2__SecretAccessKey?: string;
+  Cloudflare__R2__BucketName?: string;
+  Cloudflare__R2__PublicUrl?: string;
+
+  // Cloudflare Queues
+  Cloudflare__Queue__QueueId?: string;
+  Cloudflare__Queue__ProducerWorkerUrl?: string;
+  Cloudflare__Queue__ProducerSecret?: string;
+
+  // Upstash Redis
+  UpstashRedis__ConnectionString?: string;
+  UpstashRedis__RestUrl?: string;
+  UpstashRedis__RestToken?: string;
+  UpstashRedis__InstanceName?: string;
+}
+
+const FORWARDED_ENV_KEYS = [
+  "ASPNETCORE_ENVIRONMENT",
+  "ConnectionStrings__DefaultConnection",
+  "Jwt__Key",
+  "Jwt__Issuer",
+  "Jwt__Audience",
+  "Jwt__ExpiryMinutes",
+  "Cors__AllowedOrigins__0",
+  "Cors__AllowedOrigins__1",
+  "Cloudflare__AccountId",
+  "Cloudflare__ApiToken",
+  "Cloudflare__BaseUrl",
+  "Cloudflare__D1__DatabaseId",
+  "Cloudflare__R2__AccessKeyId",
+  "Cloudflare__R2__SecretAccessKey",
+  "Cloudflare__R2__BucketName",
+  "Cloudflare__R2__PublicUrl",
+  "Cloudflare__Queue__QueueId",
+  "Cloudflare__Queue__ProducerWorkerUrl",
+  "Cloudflare__Queue__ProducerSecret",
+  "UpstashRedis__ConnectionString",
+  "UpstashRedis__RestUrl",
+  "UpstashRedis__RestToken",
+  "UpstashRedis__InstanceName",
+] as const;
+
+function buildContainerEnv(env: Env): Record<string, string> {
+  const vars: Record<string, string> = {};
+
+  for (const key of FORWARDED_ENV_KEYS) {
+    const value = env[key];
+    if (typeof value === "string" && value.length > 0) {
+      vars[key] = value;
+    }
+  }
+
+  return vars;
+}
+
+export class DotnetBackend extends Container<Env> {
+  defaultPort = 8080;
+  sleepAfter = "10m";
+  envVars = buildContainerEnv(this.env);
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    // Routes requests to the container instance; switch to getRandom(env.DOTNET_BACKEND, 3)
+    // when scaling statelessly across multiple container instances.
+    const container = getContainer(env.DOTNET_BACKEND);
+    return container.fetch(request);
+  },
+} satisfies ExportedHandler<Env>;

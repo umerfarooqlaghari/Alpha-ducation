@@ -24,11 +24,6 @@ public sealed class TokenService : ITokenService
 
     public string CreateToken(ApplicationUser user, IEnumerable<string> roles)
     {
-        if (string.IsNullOrWhiteSpace(_options.Key) || _options.Key.Length < 32)
-        {
-            throw new InvalidOperationException("Jwt__Key must be configured with at least 32 characters.");
-        }
-
         var claims = new List<Claim>
         {
             new(JwtRegisteredClaimNames.Sub, user.Id),

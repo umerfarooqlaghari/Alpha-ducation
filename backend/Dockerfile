@@ -14,13 +14,12 @@ RUN dotnet publish AlphaDucation.Api.csproj -c Release -o /app/publish /p:UseApp
 FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS final
 WORKDIR /app
 
-# Create writable data directory for optional SQLite fallback when running as non-root
-RUN mkdir -p /app/data && chown -R $APP_UID:$APP_UID /app/data
-
 COPY --from=build /app/publish ./
 
+# Bind explicitly to 0.0.0.0:8080 so Cloudflare's Worker proxy can reach the container
 ENV ASPNETCORE_ENVIRONMENT=Production \
-    ASPNETCORE_HTTP_PORTS=8080
+    ASPNETCORE_URLS=http://0.0.0.0:8080 \
+    ConnectionStrings__DefaultConnection="Data Source=/app/data/alphaducation.db"
 
 EXPOSE 8080
 
