@@ -22,7 +22,7 @@ Start a local Postgres (any Postgres server works):
 docker run -d --name alphaducation-db -e POSTGRES_PASSWORD=postgres -p 5432:5432 postgres:17
 ```
 
-Copy `.env.example` to `.env` (gitignored) and fill in your credentials. Only the first two are needed for sign-up and login:
+Copy `.env.example` to `.env` (gitignored) and fill in your credentials. The `appsettings` files hold no credentials; values in `.env` override them. Only the first two are needed for sign-up and login:
 
 - **Postgres**: `ConnectionStrings__DefaultConnection`. The value in `.env.example` matches the container above, and a commented line shows the format for PlanetScale. The API creates or updates its tables in this database each time it starts.
 - **JWT key**: `Jwt__Key`, at least 32 characters. The API does not start without it. Generate one with `openssl rand -base64 48`.

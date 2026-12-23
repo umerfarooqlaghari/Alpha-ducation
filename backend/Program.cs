@@ -28,7 +28,7 @@ builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptio
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 if (string.IsNullOrWhiteSpace(connectionString))
 {
-    throw new InvalidOperationException("ConnectionStrings__DefaultConnection must be set to a Postgres connection string.");
+    throw new InvalidOperationException("ConnectionStrings__DefaultConnection must be set to a Postgres connection string, for example in backend/.env.");
 }
 
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
