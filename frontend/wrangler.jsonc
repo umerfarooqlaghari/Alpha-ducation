@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "alpha-ducation-frontend",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-23",
+  // The second flag lets this Worker call the API Worker at its public workers.dev address.
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // Keeps variables set in the Cloudflare dashboard when deploying.
+  "keep_vars": true,
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  }
+}

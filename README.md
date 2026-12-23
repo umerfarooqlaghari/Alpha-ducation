@@ -68,3 +68,19 @@ npm run dev
 ```
 
 Runs on `http://localhost:3001`. Environment template: `admin/.env.example`.
+
+## Deploying the frontend and admin to Cloudflare
+
+Both apps run as Cloudflare Workers through [OpenNext](https://opennext.js.org/cloudflare). Connect the repository once for each app under Workers & Pages, with these build settings:
+
+| Setting | Frontend | Admin |
+| --- | --- | --- |
+| Worker name | `alpha-ducation-frontend` | `alpha-ducation-admin` |
+| Root directory | `frontend` | `admin` |
+| Build command | `npx opennextjs-cloudflare build` | `npx opennextjs-cloudflare build` |
+| Deploy command | `npx opennextjs-cloudflare deploy` | `npx opennextjs-cloudflare deploy` |
+| Build variable `NEXT_PUBLIC_API_URL` | the API address, ending in `/api` | the API address, ending in `/api` |
+
+`NEXT_PUBLIC_API_URL` must be a build variable, not a runtime one, because Next.js fixes it at build time. Each push to `main` then deploys both apps.
+
+To try an app in Cloudflare's runtime on your computer, run `npm run preview` in its folder. This needs Node.js 22.19 or later.
