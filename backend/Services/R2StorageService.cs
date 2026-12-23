@@ -17,19 +17,19 @@ public interface IR2StorageService
 
 public sealed class R2StorageService : IR2StorageService, IDisposable
 {
-    private readonly CloudflareR2Options _options;
+    private readonly CloudflareOptions _options;
     private readonly AmazonS3Client? _s3Client;
 
-    public R2StorageService(IOptions<CloudflareR2Options> options)
+    public R2StorageService(IOptions<CloudflareOptions> options)
     {
         _options = options.Value;
 
-        if (_options.IsConfigured)
+        if (_options.IsR2Configured)
         {
-            var credentials = new BasicAWSCredentials(_options.AccessKeyId, _options.SecretAccessKey);
+            var credentials = new BasicAWSCredentials(_options.R2.AccessKeyId, _options.R2.SecretAccessKey);
             var config = new AmazonS3Config
             {
-                ServiceURL = _options.Endpoint,
+                ServiceURL = _options.R2Endpoint,
                 ForcePathStyle = true,
                 RequestChecksumCalculation = RequestChecksumCalculation.WHEN_REQUIRED,
                 ResponseChecksumValidation = ResponseChecksumValidation.WHEN_REQUIRED
@@ -39,14 +39,14 @@ public sealed class R2StorageService : IR2StorageService, IDisposable
         }
     }
 
-    public bool IsConfigured => _options.IsConfigured;
+    public bool IsConfigured => _options.IsR2Configured;
 
     private AmazonS3Client EnsureClient()
     {
         if (_s3Client is null)
         {
             throw new InvalidOperationException(
-                "Cloudflare R2 is not configured. Set CloudflareR2__AccountId, CloudflareR2__AccessKeyId, CloudflareR2__SecretAccessKey, and CloudflareR2__BucketName.");
+                "Cloudflare R2 is not configured. Set Cloudflare__AccountId, Cloudflare__R2__AccessKeyId, Cloudflare__R2__SecretAccessKey, and Cloudflare__R2__BucketName.");
         }
 
         return _s3Client;
@@ -61,7 +61,7 @@ public sealed class R2StorageService : IR2StorageService, IDisposable
         var client = EnsureClient();
         var request = new PutObjectRequest
         {
-            BucketName = _options.BucketName,
+            BucketName = _options.R2.BucketName,
             Key = key,
             InputStream = content,
             ContentType = contentType,
@@ -71,22 +71,22 @@ public sealed class R2StorageService : IR2StorageService, IDisposable
 
         await client.PutObjectAsync(request, cancellationToken);
 
-        return string.IsNullOrWhiteSpace(_options.PublicUrl)
+        return string.IsNullOrWhiteSpace(_options.R2.PublicUrl)
             ? key
-            : $"{_options.PublicUrl.TrimEnd('/')}/{key.TrimStart('/')}";
+            : $"{_options.R2.PublicUrl.TrimEnd('/')}/{key.TrimStart('/')}";
     }
 
     public async Task<Stream> DownloadAsync(string key, CancellationToken cancellationToken = default)
     {
         var client = EnsureClient();
-        var response = await client.GetObjectAsync(_options.BucketName, key, cancellationToken);
+        var response = await client.GetObjectAsync(_options.R2.BucketName, key, cancellationToken);
         return response.ResponseStream;
     }
 
     public async Task DeleteAsync(string key, CancellationToken cancellationToken = default)
     {
         var client = EnsureClient();
-        await client.DeleteObjectAsync(_options.BucketName, key, cancellationToken);
+        await client.DeleteObjectAsync(_options.R2.BucketName, key, cancellationToken);
     }
 
     public string GetPresignedUrl(string key, TimeSpan expiry, HttpVerb verb = HttpVerb.GET)
@@ -94,7 +94,7 @@ public sealed class R2StorageService : IR2StorageService, IDisposable
         var client = EnsureClient();
         var request = new GetPreSignedUrlRequest
         {
-            BucketName = _options.BucketName,
+            BucketName = _options.R2.BucketName,
             Key = key,
             Verb = verb,
             Expires = DateTime.UtcNow.Add(expiry)

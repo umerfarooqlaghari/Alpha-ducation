@@ -20,9 +20,7 @@ if (File.Exists(envPath))
 var builder = WebApplication.CreateBuilder(args);
 
 // Bind strongly-typed configuration options
-builder.Services.Configure<CloudflareD1Options>(builder.Configuration.GetSection(CloudflareD1Options.SectionName));
-builder.Services.Configure<CloudflareR2Options>(builder.Configuration.GetSection(CloudflareR2Options.SectionName));
-builder.Services.Configure<CloudflareQueueOptions>(builder.Configuration.GetSection(CloudflareQueueOptions.SectionName));
+builder.Services.Configure<CloudflareOptions>(builder.Configuration.GetSection(CloudflareOptions.SectionName));
 builder.Services.Configure<UpstashRedisOptions>(builder.Configuration.GetSection(UpstashRedisOptions.SectionName));
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));
 

@@ -17,10 +17,11 @@ Alpha-ducation/
 
 Copy `.env.example` to `.env` (already created locally, gitignored) and fill in your credentials:
 
-- **Cloudflare D1**: `CloudflareD1__AccountId`, `CloudflareD1__DatabaseId`, `CloudflareD1__ApiToken`
+- **Cloudflare (shared)**: `Cloudflare__AccountId`, `Cloudflare__ApiToken`
+- **Cloudflare D1**: `Cloudflare__D1__DatabaseId`
   - EF Core + ASP.NET Core Identity uses `Microsoft.EntityFrameworkCore.Sqlite` (matching Cloudflare D1's SQLite dialect) for local development and generating D1-compatible SQL migrations (`dotnet ef migrations script`), while `ICloudflareD1Service` queries remote Cloudflare D1 via Cloudflare's REST API.
-- **Cloudflare R2**: `CloudflareR2__AccountId`, `CloudflareR2__AccessKeyId`, `CloudflareR2__SecretAccessKey`, `CloudflareR2__BucketName`, `CloudflareR2__PublicUrl`
-- **Cloudflare Queues**: `CloudflareQueue__AccountId`, `CloudflareQueue__QueueId`, `CloudflareQueue__ApiToken` (or `CloudflareQueue__ProducerWorkerUrl` + `CloudflareQueue__ProducerSecret`)
+- **Cloudflare R2**: `Cloudflare__R2__AccessKeyId`, `Cloudflare__R2__SecretAccessKey`, `Cloudflare__R2__BucketName`, `Cloudflare__R2__PublicUrl`
+- **Cloudflare Queues**: `Cloudflare__Queue__QueueId` (or `Cloudflare__Queue__ProducerWorkerUrl` + `Cloudflare__Queue__ProducerSecret`)
 - **Upstash Redis**: `UpstashRedis__ConnectionString` (falls back to in-memory distributed cache locally if unset)
 
 Run the API:

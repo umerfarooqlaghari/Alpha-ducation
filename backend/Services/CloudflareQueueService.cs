@@ -14,30 +14,30 @@ public interface ICloudflareQueueService
 public sealed class CloudflareQueueService : ICloudflareQueueService
 {
     private readonly HttpClient _httpClient;
-    private readonly CloudflareQueueOptions _options;
+    private readonly CloudflareOptions _options;
 
-    public CloudflareQueueService(HttpClient httpClient, IOptions<CloudflareQueueOptions> options)
+    public CloudflareQueueService(HttpClient httpClient, IOptions<CloudflareOptions> options)
     {
         _httpClient = httpClient;
         _options = options.Value;
     }
 
-    public bool IsConfigured => _options.IsConfigured;
+    public bool IsConfigured => _options.IsQueueConfigured;
 
     public async Task PublishAsync<T>(T message, CancellationToken cancellationToken = default)
     {
-        if (!_options.IsConfigured)
+        if (!_options.IsQueueConfigured)
         {
             throw new InvalidOperationException(
-                "Cloudflare Queue is not configured. Set CloudflareQueue__ProducerWorkerUrl or CloudflareQueue__AccountId, CloudflareQueue__QueueId, and CloudflareQueue__ApiToken.");
+                "Cloudflare Queue is not configured. Set Cloudflare__Queue__ProducerWorkerUrl or Cloudflare__AccountId, Cloudflare__ApiToken, and Cloudflare__Queue__QueueId.");
         }
 
-        if (!string.IsNullOrWhiteSpace(_options.ProducerWorkerUrl))
+        if (!string.IsNullOrWhiteSpace(_options.Queue.ProducerWorkerUrl))
         {
-            using var workerRequest = new HttpRequestMessage(HttpMethod.Post, _options.ProducerWorkerUrl);
-            if (!string.IsNullOrWhiteSpace(_options.ProducerSecret))
+            using var workerRequest = new HttpRequestMessage(HttpMethod.Post, _options.Queue.ProducerWorkerUrl);
+            if (!string.IsNullOrWhiteSpace(_options.Queue.ProducerSecret))
             {
-                workerRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.ProducerSecret);
+                workerRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.Queue.ProducerSecret);
             }
 
             workerRequest.Content = JsonContent.Create(message);
@@ -46,7 +46,7 @@ public sealed class CloudflareQueueService : ICloudflareQueueService
             return;
         }
 
-        var url = $"{_options.BaseUrl.TrimEnd('/')}/accounts/{_options.AccountId}/queues/{_options.QueueId}/messages";
+        var url = $"{_options.BaseUrl.TrimEnd('/')}/accounts/{_options.AccountId}/queues/{_options.Queue.QueueId}/messages";
         using var apiRequest = new HttpRequestMessage(HttpMethod.Post, url);
         apiRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.ApiToken);
         apiRequest.Content = JsonContent.Create(new
