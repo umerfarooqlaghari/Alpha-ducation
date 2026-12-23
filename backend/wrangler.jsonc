@@ -1,8 +1,8 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "alpha-ducation-backend",
+  "name": "alpha-ducation",
   "main": "src/index.ts",
-  "compatibility_date": "2026-12-24",
+  "compatibility_date": "2026-12-23",
   "compatibility_flags": ["nodejs_compat"],
   "containers": [
     {
