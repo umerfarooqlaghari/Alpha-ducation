@@ -18,8 +18,7 @@ COPY --from=build /app/publish ./
 
 # Bind explicitly to 0.0.0.0:8080 so Cloudflare's Worker proxy can reach the container
 ENV ASPNETCORE_ENVIRONMENT=Production \
-    ASPNETCORE_URLS=http://0.0.0.0:8080 \
-    ConnectionStrings__DefaultConnection="Data Source=/app/data/alphaducation.db"
+    ASPNETCORE_URLS=http://0.0.0.0:8080
 
 EXPOSE 8080
 
