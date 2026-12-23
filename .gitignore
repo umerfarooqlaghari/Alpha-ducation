@@ -1,0 +1,29 @@
+# Environment files (never commit real secrets)
+.env
+.env.*
+!.env.example
+
+# .NET build artifacts & local databases
+backend/bin/
+backend/obj/
+backend/*.db
+backend/*.db-shm
+backend/*.db-wal
+*.user
+*.suo
+*.cache
+.vs/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+.vercel
+*.tsbuildinfo
+next-env.d.ts
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
