@@ -11,10 +11,10 @@ const hanken = Hanken_Grotesk({
 
 export const metadata: Metadata = {
   title: {
-    default: "Alpha Education for instructors",
-    template: "%s | Alpha Education for instructors",
+    default: "Edlumio for instructors",
+    template: "%s | Edlumio for instructors",
   },
-  description: "Make courses and teach your classes on Alpha Education.",
+  description: "Make courses and teach your classes on Edlumio.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

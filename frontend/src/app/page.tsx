@@ -10,10 +10,10 @@ export default function Home() {
       <section className="bg-[#fff1e8]">
         <div className="page grid items-center gap-x-14 gap-y-8 py-12 md:grid-cols-2 lg:py-14">
           <div className="flex flex-col items-start gap-5">
-            <h1 className="text-[2.125rem] leading-[1.08] tracking-[-0.035em] sm:text-5xl lg:text-[3.375rem]">
+            <h1 className="text-[2.125rem] leading-[1.08] tracking-[-0.035em] sm:text-5xl lg:text-[3.375rem] xl:text-7xl">
               Learn from anywhere and earn your certificate
             </h1>
-            <p className="max-w-md text-lg text-[#5f4551]">
+            <p className="max-w-md text-lg text-[#5f4551] xl:max-w-xl xl:text-xl">
               Watch the video lessons, test yourself with quizzes, and get a
               certificate in your name when you finish.
             </p>

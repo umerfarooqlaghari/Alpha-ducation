@@ -128,7 +128,7 @@ builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc("v1", new OpenApiInfo
     {
-        Title = "Alpha-ducation API",
+        Title = "Edlumio API",
         Version = "v1"
     });
 

@@ -1,4 +1,4 @@
-# Alpha-ducation
+# Edlumio
 
 Monorepo containing the .NET 8 Web API backend and Next.js (TypeScript, ESLint, App Router) student, instructor and admin applications.
 

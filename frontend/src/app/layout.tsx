@@ -10,7 +10,7 @@ const hanken = Hanken_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Alpha Education", template: "%s | Alpha Education" },
+  title: { default: "Edlumio", template: "%s | Edlumio" },
   description:
     "Video courses with quizzes, and a certificate when you finish.",
 };

@@ -58,7 +58,7 @@ async function Learning() {
                   className="group relative flex animate-settle flex-col gap-3.5"
                   style={{ animationDelay: `${index * 45}ms` }}
                 >
-                  <CourseCover cover={coverFor(course.id)} className="aspect-16/10 rounded-xl" />
+                  <CourseCover cover={coverFor(course.id)} className="aspect-16/10 rounded-xl xl:aspect-2/1" />
                   <div>
                     <h3 className="text-[1.1875rem] leading-snug font-bold tracking-tight wrap-anywhere">
                       <Link
