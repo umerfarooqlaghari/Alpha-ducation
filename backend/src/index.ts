@@ -13,6 +13,10 @@ export interface Env {
   Jwt__Audience?: string;
   Jwt__ExpiryMinutes?: string;
 
+  // Google sign-in
+  Google__ClientId?: string;
+  Google__ClientSecret?: string;
+
   // CORS Allowed Origins
   Cors__AllowedOrigins__0?: string;
   Cors__AllowedOrigins__1?: string;
@@ -50,6 +54,8 @@ const FORWARDED_ENV_KEYS = [
   "Jwt__Issuer",
   "Jwt__Audience",
   "Jwt__ExpiryMinutes",
+  "Google__ClientId",
+  "Google__ClientSecret",
   "Cors__AllowedOrigins__0",
   "Cors__AllowedOrigins__1",
   "Cloudflare__AccountId",
