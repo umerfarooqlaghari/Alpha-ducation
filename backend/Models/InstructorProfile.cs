@@ -18,5 +18,9 @@ public class InstructorProfile
     [MaxLength(2000)]
     public string Bio { get; set; } = string.Empty;
 
+    /// <summary>Counts invite emails for the daily limit. The count belongs to the day in <see cref="EmailsSentOn"/>.</summary>
+    public int EmailsSent { get; set; }
+    public DateOnly? EmailsSentOn { get; set; }
+
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 }

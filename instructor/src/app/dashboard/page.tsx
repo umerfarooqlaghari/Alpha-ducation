@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { getClasses } from "@/lib/classes";
 import { getCourses } from "@/lib/courses";
 import { requireInstructor } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Dashboard" };
 
+const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
+
 export default async function DashboardPage() {
   const user = await requireInstructor();
-  const courses = await getCourses();
+  const [courses, classes] = await Promise.all([getCourses(), getClasses()]);
 
   return (
     <>
@@ -36,8 +39,38 @@ export default async function DashboardPage() {
                   <h3 className="text-lg leading-snug font-bold wrap-anywhere">{course.title}</h3>
                   <p className="line-clamp-3 text-muted wrap-anywhere">{course.description}</p>
                   <p className="mt-auto text-sm font-semibold text-brand">
-                    {course.lectureCount === 1 ? "1 lecture" : `${course.lectureCount} lectures`}
+                    {count(course.lectureCount, "lecture")}
                   </p>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+      <section className="page flex flex-col gap-5 pt-0">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h2>Your classes</h2>
+          <Link href="/classes/new" className="btn btn-primary">
+            New class
+          </Link>
+        </div>
+        {classes.length === 0 ? (
+          <p className="rounded-lg bg-mist p-8">
+            No classes yet. A class is a group of students you invite. They get
+            the courses you give the class.
+          </p>
+        ) : (
+          <ul className="divide-y divide-line rounded-lg border border-line">
+            {classes.map((classroom) => (
+              <li key={classroom.id}>
+                <Link
+                  href={`/classes/${classroom.id}`}
+                  className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 px-4 py-4 hover:bg-mist sm:px-6"
+                >
+                  <span className="font-bold wrap-anywhere">{classroom.name}</span>
+                  <span className="text-sm text-muted">
+                    {count(classroom.studentCount, "student")}, {count(classroom.courseCount, "course")}
+                  </span>
                 </Link>
               </li>
             ))}

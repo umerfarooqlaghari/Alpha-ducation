@@ -15,6 +15,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<InstructorProfile> InstructorProfiles => Set<InstructorProfile>();
     public DbSet<Course> Courses => Set<Course>();
     public DbSet<Lecture> Lectures => Set<Lecture>();
+    public DbSet<Classroom> Classes => Set<Classroom>();
+    public DbSet<ClassInvite> ClassInvites => Set<ClassInvite>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -36,6 +38,20 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             .WithMany()
             .HasForeignKey(c => c.InstructorId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<Classroom>(entity =>
+        {
+            entity.HasOne(c => c.Instructor).WithMany().HasForeignKey(c => c.InstructorId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasMany(c => c.Courses).WithMany().UsingEntity("ClassCourses");
+        });
+
+        builder.Entity<ClassInvite>(entity =>
+        {
+            entity.HasOne(i => i.Student).WithMany().HasForeignKey(i => i.StudentId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(i => i.Token).IsUnique();
+            entity.HasIndex(i => new { i.ClassroomId, i.Email }).IsUnique();
+            entity.HasIndex(i => new { i.ClassroomId, i.StudentId }).IsUnique();
+        });
 
         // Fixed values, so that later migrations don't see this row as changed.
         builder.Entity<IdentityRole>().HasData(new IdentityRole

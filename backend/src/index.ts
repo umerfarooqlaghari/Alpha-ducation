@@ -24,6 +24,10 @@ export interface Env {
   OAuth__Apple__KeyId?: string;
   OAuth__Apple__PrivateKey?: string;
 
+  // Invite emails
+  Resend__ApiKey?: string;
+  Resend__From?: string;
+
   // CORS Allowed Origins
   Cors__AllowedOrigins__0?: string;
   Cors__AllowedOrigins__1?: string;
@@ -69,6 +73,8 @@ const FORWARDED_ENV_KEYS = [
   "OAuth__Apple__ClientId",
   "OAuth__Apple__KeyId",
   "OAuth__Apple__PrivateKey",
+  "Resend__ApiKey",
+  "Resend__From",
   "Cors__AllowedOrigins__0",
   "Cors__AllowedOrigins__1",
   "Cloudflare__AccountId",

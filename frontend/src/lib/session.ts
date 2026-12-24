@@ -13,14 +13,20 @@ export function callApi(path: string, init?: RequestInit) {
   });
 }
 
+/** Calls the API with the signed-in user's token. The API answers 401 when nobody is signed in. */
+export async function callApiAsUser(path: string, init?: RequestInit) {
+  const token = (await cookies()).get(COOKIE)?.value;
+  return callApi(path, {
+    ...init,
+    headers: { ...init?.headers, Authorization: `Bearer ${token}` },
+  });
+}
+
 /** The signed-in user, or null. Throws when the API cannot be reached. */
 export async function getUser(): Promise<User | null> {
-  const token = (await cookies()).get(COOKIE)?.value;
-  if (!token) return null;
+  if (!(await cookies()).has(COOKIE)) return null;
 
-  const response = await callApi("/auth/me", {
-    headers: { Authorization: `Bearer ${token}` },
-  });
+  const response = await callApiAsUser("/auth/me");
   if (response.status === 401 || response.status === 404) return null;
   if (!response.ok) throw new Error(`/auth/me returned ${response.status}`);
 
@@ -48,6 +54,28 @@ export async function startSession(token: string) {
     path: "/",
     expires: new Date(exp * 1000),
   });
+}
+
+const INVITE_COOKIE = "invite";
+
+/** Keeps a class invite while the person logs in or signs up, also through Google or Apple. */
+export async function rememberInvite(token: string) {
+  (await cookies()).set(INVITE_COOKIE, token, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 3600,
+  });
+}
+
+/** Where to go after logging in: back to the invite they came from, or to their courses. */
+export async function pageAfterLogin() {
+  const store = await cookies();
+  const token = store.get(INVITE_COOKIE)?.value;
+  if (!token) return "/learning";
+  store.delete(INVITE_COOKIE);
+  return `/join/${encodeURIComponent(token)}`;
 }
 
 export async function endSession() {

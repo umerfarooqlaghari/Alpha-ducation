@@ -37,6 +37,23 @@ public abstract class ApiTest : IAsyncLifetime
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
     }
 
+    protected static async Task<HttpClient> Instructor(WebApplicationFactory<Program> app, string email)
+    {
+        var client = app.CreateClient();
+        await Register(client, email);
+        await UseToken(client, await client.PutAsJsonAsync("/api/instructor/profile", new { headline = "Teacher", bio = "Bio" }));
+        return client;
+    }
+
+    protected static async Task Register(HttpClient client, string email) =>
+        await UseToken(client, await client.PostAsJsonAsync("/api/auth/register", new { email, password = "Passw0rd1", fullName = "Test Person" }));
+
+    protected static async Task<string?> Id(HttpResponseMessage response) =>
+        (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString();
+
+    protected static async Task Succeeds(Task<HttpResponseMessage> request) =>
+        Assert.Equal(HttpStatusCode.NoContent, (await request).StatusCode);
+
     private static async Task ExecuteAsync(string sql)
     {
         await using var connection = new NpgsqlConnection($"{Server};Database=postgres");

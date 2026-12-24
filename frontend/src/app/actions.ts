@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { callApi, endSession, startSession } from "@/lib/session";
+import { callApi, endSession, pageAfterLogin, startSession } from "@/lib/session";
 
 type FieldName = "fullName" | "email" | "password";
 
@@ -65,7 +65,7 @@ async function authenticate(
     });
   }
 
-  redirect("/learning");
+  redirect(await pageAfterLogin());
 }
 
 /** The API sends a list from Identity, or a field-to-list object from model validation. */
