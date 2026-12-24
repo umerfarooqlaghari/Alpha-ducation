@@ -118,7 +118,7 @@ Instructors invite students to a class by email, sent through [Resend](https://r
 
 1. In Resend, add the domain `edlumio.com` and create the DNS records it lists in Cloudflare, which manages the domain's DNS.
 2. Create an API key with sending access.
-3. Set `Resend__ApiKey` and `Resend__From` on the API's Worker, `alpha-ducation`. `Resend__From` is the sender, such as `Alpha Education <invites@edlumio.com>`, on the domain from step 1.
+3. Set `Resend__ApiKey` and `Resend__From` on the API's Worker, `alpha-ducation`. `Resend__From` is the sender, such as `Edlumio <invites@edlumio.com>`, on the domain from step 1.
 
 Each instructor can send 100 invite emails a day. Invite links lead to the student site at `StudentSiteUrl` in `backend/appsettings.Production.json`; change it when that site moves to another address.
 
