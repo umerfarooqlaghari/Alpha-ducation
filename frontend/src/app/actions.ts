@@ -1,8 +1,13 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { allowed, TOO_MANY } from "@/lib/limit";
-import { callApi, endSession, pageAfterLogin, startSession } from "@/lib/session";
+import { callApi, callApiAsUser, endSession, pageAfterLogin, startSession } from "@/lib/session";
+
+/** Which site the links in emails lead to. */
+const TEACHING = false;
+const UNREACHABLE = "We can't reach the server right now. Try again in a minute.";
 
 type FieldName = "fullName" | "email" | "password";
 
@@ -16,6 +21,7 @@ export async function signUp(_: AuthState, form: FormData) {
     fullName: text(form, "fullName").trim(),
     email: text(form, "email").trim(),
     password: text(form, "password"),
+    teaching: TEACHING,
   });
 }
 
@@ -35,19 +41,50 @@ function text(form: FormData, name: FieldName) {
   return String(form.get(name) ?? "");
 }
 
+export async function resetPassword(token: string, _: AuthState, form: FormData) {
+  return authenticate("reset", { token, password: text(form, "password") });
+}
+
+export type SentState = { sent?: boolean; error?: string };
+
+/** Says the same whether or not the address has an account, so nobody can find out who has one. */
+export async function forgotPassword(_: SentState, form: FormData): Promise<SentState> {
+  if (!(await allowed("LOGIN_LIMIT"))) return { error: TOO_MANY };
+  const response = await callApi("/auth/forgot", asJson({ email: text(form, "email").trim(), teaching: TEACHING })).catch(() => null);
+  return response?.ok ? { sent: true } : { error: UNREACHABLE };
+}
+
+export async function sendConfirmation(): Promise<SentState> {
+  if (!(await allowed("LOGIN_LIMIT"))) return { error: TOO_MANY };
+  const response = await callApiAsUser("/auth/send-confirmation", asJson({ teaching: TEACHING })).catch(() => null);
+  return response?.ok ? { sent: true } : { error: "The email couldn't be sent. Try again in a few minutes." };
+}
+
+export async function confirmEmail(token: string): Promise<{ error?: string }> {
+  if (!(await allowed("LOGIN_LIMIT"))) return { error: TOO_MANY };
+  const response = await callApiAsUser("/auth/confirm", asJson({ token })).catch(() => null);
+  if (response?.status === 400) {
+    return { error: "This link is too old, or it was made for another account. Send yourself a new one at the top of the page." };
+  }
+  if (!response?.ok) return { error: UNREACHABLE };
+  // The notice is in the layout, which a redirect alone leaves as it was.
+  refresh();
+  redirect("/learning");
+}
+
+function asJson(body: object): RequestInit {
+  return { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) };
+}
+
 async function authenticate(
-  endpoint: "register" | "login",
-  body: { fullName?: string; email: string; password: string },
+  endpoint: "register" | "login" | "reset",
+  body: { fullName?: string; email?: string; token?: string; password: string; teaching?: boolean },
 ): Promise<AuthState> {
-  const fail = (errors: AuthState["errors"]) => ({ errors, email: body.email });
+  const fail = (errors: AuthState["errors"]) => ({ errors, email: body.email ?? "" });
   if (!(await allowed("LOGIN_LIMIT"))) return fail({ form: TOO_MANY });
 
   try {
-    const response = await callApi(`/auth/${endpoint}`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
+    const response = await callApi(`/auth/${endpoint}`, asJson(body));
 
     if (response.status === 401) {
       return fail({
@@ -62,9 +99,7 @@ async function authenticate(
     await startSession((await response.json()).token);
   } catch (error) {
     console.error(`${endpoint} failed:`, error);
-    return fail({
-      form: "We can't reach the server right now. Try again in a minute.",
-    });
+    return fail({ form: UNREACHABLE });
   }
 
   redirect(await pageAfterLogin());

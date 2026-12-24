@@ -47,6 +47,9 @@ export function LoginForm({
         required
         error={state.errors.password}
       />
+      <Link href="/forgot" className="link -mt-2 self-start">
+        Forgot your password?
+      </Link>
       <button disabled={pending} className="btn btn-primary min-h-12">
         {pending ? "Logging in…" : "Log in"}
       </button>

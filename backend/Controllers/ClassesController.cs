@@ -23,10 +23,10 @@ public sealed class ClassesController : ControllerBase
     private const int MostInvites = 500;
 
     private readonly ApplicationDbContext _db;
-    private readonly IInviteEmailService _email;
+    private readonly IEmailService _email;
     private readonly string _studentSite;
 
-    public ClassesController(ApplicationDbContext db, IInviteEmailService email, IConfiguration configuration)
+    public ClassesController(ApplicationDbContext db, IEmailService email, IConfiguration configuration)
     {
         _db = db;
         _email = email;
@@ -145,7 +145,8 @@ public sealed class ClassesController : ControllerBase
         // Saved before sending, so that no one gets a link that doesn't work.
         await _db.SaveChangesAsync();
 
-        if (_email.IsConfigured)
+        // Someone who used another person's address can't send email in that name. They can still share the links.
+        if (classroom.Instructor.EmailConfirmed)
         {
             await EmailAsync(classroom, invites.Where(i => !i.Emailed && i.StudentId is null).ToList());
         }
@@ -162,14 +163,24 @@ public sealed class ClassesController : ControllerBase
         }
 
         invites = invites.Take(EmailsPerDay - profile.EmailsSent).ToList();
-        if (invites.Count == 0
-            || !await _email.SendAsync(classroom.Name, classroom.Instructor.FullName, invites.Select(i => (i.Email, $"{_studentSite}/join/{i.Token}"))))
+        if (invites.Count == 0)
         {
             return;
         }
 
-        profile.EmailsSent += invites.Count;
-        invites.ForEach(i => i.Emailed = true);
+        // Plain text, and a fixed subject, because the instructor writes the names.
+        var className = EmailService.SafeName(classroom.Name, "a class");
+        var instructor = EmailService.SafeName(classroom.Instructor.FullName, "An instructor");
+        var sent = await _email.SendAsync([.. invites.Select(invite => new Email(invite.Email, "You're invited to a class on Edlumio", $"""
+            {instructor} invited you to the class "{className}" on Edlumio.
+
+            Join the class: {_studentSite}/join/{invite.Token}
+
+            The link is only for you. If you don't know {instructor}, ignore this email.
+            """))]);
+
+        profile.EmailsSent += sent.Count;
+        invites.Where(i => sent.Contains(i.Email)).ToList().ForEach(i => i.Emailed = true);
         await _db.SaveChangesAsync();
     }
 

@@ -1,5 +1,6 @@
 import { Container, getContainer } from "@cloudflare/containers";
 import { isCatalogue, serveCatalogue } from "./catalogue-cache";
+import { EMAIL_HOST, sendEmails } from "./email";
 import { serveImage } from "./images";
 import { refuse, type Limits } from "./limit";
 
@@ -9,6 +10,8 @@ export interface Env extends Limits {
   COURSE_FILES: R2Bucket;
   /** Shrinks large pictures. */
   IMAGES: ImagesBinding;
+  /** Cloudflare Email Service, which needs no key. */
+  EMAIL: SendEmail;
 
   // ASP.NET Core runtime & database
   ASPNETCORE_ENVIRONMENT?: string;
@@ -30,10 +33,6 @@ export interface Env extends Limits {
   OAuth__Apple__ClientId?: string;
   OAuth__Apple__KeyId?: string;
   OAuth__Apple__PrivateKey?: string;
-
-  // Invite emails
-  Resend__ApiKey?: string;
-  Resend__From?: string;
 
   // CORS Allowed Origins
   Cors__AllowedOrigins__0?: string;
@@ -80,8 +79,6 @@ const FORWARDED_ENV_KEYS = [
   "OAuth__Apple__ClientId",
   "OAuth__Apple__KeyId",
   "OAuth__Apple__PrivateKey",
-  "Resend__ApiKey",
-  "Resend__From",
   "Cors__AllowedOrigins__0",
   "Cors__AllowedOrigins__1",
   "Cloudflare__AccountId",
@@ -117,8 +114,16 @@ function buildContainerEnv(env: Env): Record<string, string> {
 export class DotnetBackend extends Container<Env> {
   defaultPort = 8080;
   sleepAfter = "10m";
-  envVars = buildContainerEnv(this.env);
+  envVars = { ...buildContainerEnv(this.env), EmailUrl: `http://${EMAIL_HOST}/` };
 }
+
+// Assigned here, not as a static field: a field would hide the setter that registers it.
+DotnetBackend.outboundByHost = {
+  [EMAIL_HOST]: (request: Request, env: unknown) => sendEmails(request, (env as Env).EMAIL),
+};
+
+// The container's requests to EMAIL_HOST only reach this Worker when it exports this.
+export { ContainerProxy } from "@cloudflare/containers";
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {

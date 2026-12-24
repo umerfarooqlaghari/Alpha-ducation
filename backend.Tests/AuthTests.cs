@@ -120,7 +120,7 @@ public sealed class AuthTests : ApiTest
     [InlineData("Class\nClick here", false)]
     [InlineData("write to me@evil", false)]
     public void Names_in_invite_emails_carry_no_links(string name, bool shown) =>
-        Assert.Equal(shown ? name : "a class", InviteEmailService.SafeName(name, "a class"));
+        Assert.Equal(shown ? name : "a class", EmailService.SafeName(name, "a class"));
 
     [Theory]
     [InlineData("nonce")]
