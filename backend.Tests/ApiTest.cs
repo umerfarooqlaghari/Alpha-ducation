@@ -27,6 +27,7 @@ public abstract class ApiTest : IAsyncLifetime
             host.UseSetting("ConnectionStrings:DefaultConnection", $"{Server};Database={_database}");
             host.UseSetting("Jwt:Key", "test-only-key-that-is-at-least-32-chars");
             host.UseSetting("UpstashRedis:ConnectionString", "");
+            host.UseSetting("LibraryFolder", "");
             configure?.Invoke(host);
         });
 

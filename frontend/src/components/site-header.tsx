@@ -15,7 +15,7 @@ export function SiteHeader() {
           <Logo className="h-7 sm:h-9" />
         </Link>
         <nav aria-label="Main" className="order-2 -ml-3 flex w-full gap-1 md:order-none md:ml-0 md:w-auto">
-          <NavLink href="/">Courses</NavLink>
+          <NavLink href="/" sections={["/", "/courses"]}>Courses</NavLink>
           <NavLink href="/learning">My learning</NavLink>
           <a href={INSTRUCTOR_SITE} className="nav-link">
             Teach

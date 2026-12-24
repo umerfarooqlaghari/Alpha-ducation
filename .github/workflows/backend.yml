@@ -1,0 +1,33 @@
+name: Backend tests
+
+on:
+  pull_request:
+    paths: ["backend/**", "backend.Tests/**", ".github/workflows/backend.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet test backend.Tests
+      # Fails when a model changed without a migration.
+      - run: |
+          dotnet tool install --global dotnet-ef --version 8.0.11
+          dotnet ef migrations has-pending-model-changes --project backend
+        env:
+          ConnectionStrings__DefaultConnection: Host=localhost;Username=postgres;Password=postgres
+          Jwt__Key: only-for-this-check-and-at-least-32-characters

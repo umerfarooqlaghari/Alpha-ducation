@@ -30,10 +30,11 @@ async function Learning() {
             <h2 className="text-3xl sm:text-4xl">You haven&apos;t joined a class yet</h2>
             <p className="max-w-md text-lg text-[#f3d9dc]">
               When an instructor invites you, open the link they send. Your
-              class and its courses will show up here.
+              class and its courses will show up here. Until then, our open
+              courses are free to read.
             </p>
             <Link href="/#courses" className="btn btn-sun mt-2">
-              See what&apos;s coming
+              See the open courses
             </Link>
           </div>
           <CourseCover cover="tiles" className="min-h-48" />

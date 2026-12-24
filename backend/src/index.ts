@@ -1,7 +1,11 @@
 import { Container, getContainer } from "@cloudflare/containers";
+import { isCatalogue, serveCatalogue } from "./catalogue-cache";
+import { serveImage } from "./images";
 
 export interface Env {
   DOTNET_BACKEND: DurableObjectNamespace<DotnetBackend>;
+  /** Holds the library's pictures. */
+  COURSE_FILES: R2Bucket;
 
   // ASP.NET Core runtime & database
   ASPNETCORE_ENVIRONMENT?: string;
@@ -114,10 +118,13 @@ export class DotnetBackend extends Container<Env> {
 }
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
+    if (new URL(request.url).hostname === "cdn.edlumio.com") return serveImage(request, env.COURSE_FILES, ctx);
+
     // Routes requests to the container instance; switch to getRandom(env.DOTNET_BACKEND, 3)
     // when scaling statelessly across multiple container instances.
     const container = getContainer(env.DOTNET_BACKEND);
+    if (isCatalogue(request)) return serveCatalogue(request, ctx, (r) => container.fetch(r));
     return container.fetch(request);
   },
 } satisfies ExportedHandler<Env>;

@@ -88,7 +88,7 @@ if (redisOptions.IsConfigured)
 {
     builder.Services.AddStackExchangeRedisCache(options =>
     {
-        options.Configuration = redisOptions.ConnectionString;
+        options.ConfigurationOptions = redisOptions.ToConfiguration();
         options.InstanceName = redisOptions.InstanceName;
     });
 }
@@ -106,6 +106,7 @@ builder.Services.AddHttpClient<IInviteEmailService, InviteEmailService>();
 builder.Services.AddSingleton<IR2StorageService, R2StorageService>();
 builder.Services.AddScoped<ICacheService, CacheService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
+builder.Services.AddHostedService<LibraryImporter>();
 
 // CORS for frontend & admin Next.js apps
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()

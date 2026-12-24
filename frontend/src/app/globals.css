@@ -125,3 +125,163 @@
     @apply fixed rounded-xl border border-line bg-white top-16 right-4 left-auto m-0 w-64 p-5 text-ink shadow-[0_12px_32px_rgb(59_24_48/0.18)] open:animate-settle sm:right-8 xl:right-[max(3rem,calc(50vw-52rem))];
   }
 }
+
+/* The text of an open course's lecture. It comes as ready-made HTML, so its elements are styled here. */
+@layer components {
+  .lesson {
+    @apply max-w-[72ch] text-[1.0625rem] leading-relaxed wrap-anywhere;
+
+    > * + * {
+      @apply mt-5;
+    }
+
+    h2 {
+      @apply mt-11 text-2xl;
+    }
+
+    h3 {
+      @apply mt-9 text-xl leading-snug font-bold tracking-tight;
+    }
+
+    h4,
+    h5,
+    h6 {
+      @apply mt-7 text-[1.0625rem] font-bold;
+    }
+
+    > :first-child {
+      @apply mt-0;
+    }
+
+    :is(h2, h3, h4, h5, h6) {
+      @apply scroll-mt-6;
+    }
+
+    a {
+      @apply font-medium text-brand underline underline-offset-2 hover:text-brand-dark;
+    }
+
+    :is(ul, ol) {
+      @apply pl-6;
+    }
+
+    ul {
+      @apply list-disc;
+    }
+
+    ol {
+      @apply list-decimal;
+    }
+
+    li {
+      @apply mt-1.5 pl-1;
+    }
+
+    li > :is(p, ul, ol, pre) + * {
+      @apply mt-3;
+    }
+
+    img {
+      @apply inline-block h-auto max-w-full rounded-lg;
+    }
+
+    blockquote {
+      @apply border-l-3 border-tangerine pl-5 text-[#5f4551];
+    }
+
+    .note,
+    details {
+      @apply rounded-xl bg-peach px-5 py-4;
+    }
+
+    .note details {
+      @apply bg-white;
+    }
+
+    :is(.note, details, blockquote, figure, td, summary) > * + * {
+      @apply mt-3;
+    }
+
+    summary {
+      @apply cursor-pointer font-semibold;
+    }
+
+    details[open] > summary {
+      @apply mb-3;
+    }
+
+    figcaption {
+      @apply text-[0.9375rem] text-muted;
+    }
+
+    hr {
+      @apply border-line;
+    }
+
+    table {
+      @apply block max-w-full overflow-x-auto text-[0.9375rem];
+    }
+
+    :is(th, td) {
+      @apply border border-line px-3 py-2 text-left align-top;
+    }
+
+    th {
+      @apply bg-mist font-semibold;
+    }
+
+    code {
+      @apply rounded bg-blush px-1.5 py-0.5 font-mono text-[0.9em];
+    }
+
+    pre {
+      @apply overflow-x-auto rounded-xl bg-plum p-5 text-[0.9375rem] leading-normal text-white;
+    }
+
+    pre code {
+      @apply bg-transparent p-0 text-[1em] wrap-normal;
+    }
+
+    math[display="block"] {
+      @apply overflow-x-auto py-1;
+    }
+
+    .hljs-comment,
+    .hljs-quote {
+      color: #c9a9b9;
+    }
+
+    .hljs-keyword,
+    .hljs-selector-tag,
+    .hljs-literal,
+    .hljs-name,
+    .hljs-tag {
+      color: #ffa98a;
+    }
+
+    .hljs-string,
+    .hljs-regexp,
+    .hljs-addition {
+      color: #ffd591;
+    }
+
+    .hljs-title,
+    .hljs-built_in,
+    .hljs-section,
+    .hljs-attribute {
+      color: #ffc1cf;
+    }
+
+    .hljs-number,
+    .hljs-type,
+    .hljs-attr,
+    .hljs-variable,
+    .hljs-selector-class {
+      color: #bfe3d9;
+    }
+
+    .hljs-deletion {
+      color: #ff9d9d;
+    }
+  }
+}
