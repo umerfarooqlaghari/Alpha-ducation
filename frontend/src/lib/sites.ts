@@ -1,4 +1,4 @@
 export const INSTRUCTOR_SITE =
   process.env.NODE_ENV === "production"
-    ? "https://alpha-ducation-instructor.mumerfarooqlaghari.workers.dev"
+    ? "https://teach.edlumio.com"
     : "http://localhost:3002";
