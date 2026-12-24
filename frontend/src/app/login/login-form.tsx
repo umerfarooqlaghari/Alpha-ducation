@@ -6,9 +6,15 @@ import { logIn } from "@/app/actions";
 import { Field } from "@/components/field";
 import { FormError } from "@/components/form-error";
 
-export function LoginForm() {
+export function LoginForm({
+  children,
+  error,
+}: {
+  children: React.ReactNode;
+  error?: string;
+}) {
   const [state, action, pending] = useActionState(logIn, {
-    errors: {},
+    errors: { form: error },
     email: "",
   });
 
@@ -39,6 +45,7 @@ export function LoginForm() {
       <button disabled={pending} className="btn btn-primary">
         {pending ? "Logging in…" : "Log in"}
       </button>
+      {children}
       <p className="text-muted">
         New here?{" "}
         <Link href="/signup" className="link">

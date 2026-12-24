@@ -1,31 +1,64 @@
 import Link from "next/link";
-import { Certificate } from "@/components/certificate";
+import { CourseBrowser } from "@/components/course-browser";
+import { HeroArt } from "@/components/hero-art";
+import { SearchForm } from "@/components/search-form";
+import { Swash } from "@/components/swash";
+import { sampleCourses } from "@/lib/courses";
 
 export default function Home() {
   return (
-    <div className="flex flex-1 bg-mist">
-      <div className="page grid items-center gap-12 md:grid-cols-2">
-        <div className="flex flex-col items-start gap-6">
-          <h1 className="text-4xl sm:text-5xl">
-            Finish a course, earn a certificate
-          </h1>
-          <p className="max-w-md text-lg text-muted">
-            Watch the video lessons, test yourself with quizzes, and get a
-            certificate in your name at the end.
-          </p>
-          <div className="flex gap-3">
-            <Link href="/signup" className="btn btn-primary">
-              Sign up
-            </Link>
-            <Link href="/login" className="btn btn-secondary">
-              Log in
+    <>
+      <section className="bg-brand text-white">
+        <div className="page grid items-center gap-10 md:grid-cols-2 lg:py-14">
+          <div className="flex flex-col items-start gap-7">
+            <h1 className="text-4xl leading-tight sm:text-5xl sm:leading-tight">
+              Learn from anywhere and earn your{" "}
+              <span className="text-marker">
+                <Swash>certificate</Swash>
+              </span>
+            </h1>
+            <p className="max-w-md text-lg">
+              Watch the video lessons, test yourself with quizzes, and get a
+              certificate in your name when you finish.
+            </p>
+            <Link href="/signup" className="btn btn-accent h-12 px-7 text-lg">
+              Start learning
             </Link>
           </div>
+          <HeroArt />
         </div>
-        <div className="md:justify-self-end">
-          <Certificate name="" />
+      </section>
+
+      <section id="courses" className="page flex flex-col gap-8 lg:py-16">
+        <div className="flex flex-wrap items-center justify-between gap-x-8 gap-y-5">
+          <h2 className="text-3xl">
+            Explore our <Swash>courses</Swash>
+          </h2>
+          <SearchForm />
         </div>
-      </div>
-    </div>
+        <p className="border-l-4 border-coral pl-4">
+          These are sample cards that show how courses will look. The first real
+          courses are being prepared.
+        </p>
+        <CourseBrowser courses={sampleCourses} sample />
+      </section>
+
+      <section id="teach" className="page pt-0 lg:pb-16">
+        <div className="flex flex-wrap items-center justify-between gap-8 rounded-lg bg-marker p-8 sm:p-12">
+          <div className="flex max-w-xl flex-col gap-5">
+            <h2 className="text-3xl">
+              Teach what you know as an <Swash>instructor</Swash>
+            </h2>
+            <p className="text-lg">
+              The tools for making courses are on the way. Create your account
+              now so it&apos;s ready when they open.
+            </p>
+          </div>
+          <Link href="/signup" className="btn h-12 bg-ink px-7 text-white hover:bg-brand-dark">
+            Create an account
+          </Link>
+        </div>
+      </section>
+    </>
   );
 }

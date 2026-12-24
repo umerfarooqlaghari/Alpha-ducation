@@ -1,7 +1,9 @@
 export function SiteFooter() {
   return (
-    <footer className="border-t border-line bg-mist px-4 py-6 text-sm text-muted sm:px-6">
-      Alpha Education
+    <footer className="bg-ink text-white">
+      <p className="mx-auto max-w-6xl px-4 py-8 font-semibold sm:px-6">
+        Alpha Education
+      </p>
     </footer>
   );
 }
