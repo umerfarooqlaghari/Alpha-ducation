@@ -130,6 +130,23 @@ node build.mjs <that folder>
 
 Pictures come from `cdn.edlumio.com`, which the Worker in `backend/src` answers. It fetches a picture from its source once, shrinks it, and keeps it in the `course-outlines` R2 bucket. The same Worker keeps the catalogue's answers at Cloudflare, so readers don't wait while the API wakes up. A changed course can take five minutes to show.
 
+## Selling courses
+
+Students buy a course once, on Stripe's payment page. Edlumio gets the money, and the instructor's 70% of what is left after the card fee shows on their Sales page. Paying it out is done by hand for now.
+
+Nothing is for sale until both of these are set as secrets on the API's Worker, `alpha-ducation`. Use Stripe's **test mode** first:
+
+1. `Stripe__SecretKey`: a key that starts with `sk_test_`, or a restricted `rk_test_` key that can write Checkout Sessions and Refunds, and read PaymentIntents, Charges and Balance transactions.
+2. `Stripe__WebhookSecret`: in Stripe, add a webhook to `https://api.edlumio.com/api/payments/webhook` with the events `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded`, `charge.updated`, `charge.dispute.funds_withdrawn` and `charge.dispute.funds_reinstated`. The secret starts with `whsec_`.
+
+Test cards are in [Stripe's documentation](https://docs.stripe.com/testing). A full refund in Stripe closes the course for that student. What someone owns only follows from what Stripe's API answers, never from the browser or the content of a webhook.
+
+## AI and videos on paid courses
+
+Quizzes, course plans, lecture drafts and video scripts come from [Workers AI](https://developers.cloudflare.com/workers-ai/) (`backend/src/ai.ts`). A student can ask for 15 quizzes a day, an instructor for 60 drafts, and everyone together for 600. The limits are in `QuizzesController`, `DesignController` and `AiService`.
+
+Instructors record in the browser or upload a file, and the video goes to [Cloudflare Stream](https://developers.cloudflare.com/stream/) (`backend/src/video.ts`). Uploads work once Stream is bought in the Cloudflare dashboard. A video plays only with a token that the API gives to people who have the course, and it is deleted when no lecture uses it any more.
+
 ## Emails
 
 Password resets, email confirmations and class invites go through [Cloudflare Email Service](https://developers.cloudflare.com/email-service/), from `no-reply@edlumio.com`. The API asks its own Worker to send them (`backend/src/email.ts`), so there is no key to set. On your computer nothing is sent, and the API's log shows each email with its link.

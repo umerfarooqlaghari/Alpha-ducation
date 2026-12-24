@@ -68,7 +68,7 @@ export function LectureList({
   return (
     <ol ref={list} className="relative overflow-hidden rounded-xl border border-line bg-white">
       {lectures.map((lecture, index) => {
-        const content = lecture.videoUrl
+        const content = lecture.videoUrl || lecture.isHosted
           ? lecture.notes
             ? "Video and notes"
             : "Video"

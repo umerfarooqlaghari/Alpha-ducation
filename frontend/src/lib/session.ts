@@ -10,7 +10,8 @@ export type User = { id: string; email: string; fullName: string; emailConfirmed
 export function callApi(path: string, init?: RequestInit) {
   return fetch(`${API_URL}${path}`, {
     ...init,
-    signal: AbortSignal.timeout(15_000),
+    // A sleeping API can take 15 seconds to wake up.
+    signal: init?.signal ?? AbortSignal.timeout(30_000),
   });
 }
 
@@ -70,9 +71,27 @@ export async function rememberInvite(token: string) {
   });
 }
 
-/** Where to go after logging in: back to the invite they came from, or to their courses. */
+const COURSE_COOKIE = "course";
+
+/** Keeps the course that someone wants to buy while they log in or sign up. */
+export async function rememberCourse(id: string) {
+  (await cookies()).set(COURSE_COOKIE, id, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+    maxAge: 3600,
+  });
+}
+
+/** Where to go after logging in: back to the course or invite they came from, or to their courses. */
 export async function pageAfterLogin() {
   const store = await cookies();
+  const course = store.get(COURSE_COOKIE)?.value;
+  if (course) {
+    store.delete(COURSE_COOKIE);
+    return `/courses/${encodeURIComponent(course)}`;
+  }
   const token = store.get(INVITE_COOKIE)?.value;
   if (!token) return "/learning";
   store.delete(INVITE_COOKIE);

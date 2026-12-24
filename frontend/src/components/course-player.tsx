@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { type Cover, CourseCover } from "@/components/course-cover";
 import { Icon } from "@/components/icons";
+import { LessonVideo } from "@/components/lesson-video";
 import { playerUrl } from "@/lib/video";
 
 type Lecture = { id: string; title: string; hasNotes: boolean; hasVideo: boolean };
@@ -13,7 +14,9 @@ export function CoursePlayer({
   cover,
   index,
   videoUrl,
+  hosted,
   notes,
+  tools,
   children,
 }: {
   course: { title: string; description: string; lectures: Lecture[] };
@@ -23,7 +26,11 @@ export function CoursePlayer({
   cover: Cover;
   index: number;
   videoUrl: string | null;
+  /** Set for a video on Edlumio itself. `url` is null while it's being prepared. */
+  hosted?: { url: string | null };
   notes: React.ReactNode;
+  /** What helps the student with this lecture, such as their notes and a quiz. */
+  tools?: React.ReactNode;
   /** Who the course is by, shown under its lectures. */
   children: React.ReactNode;
 }) {
@@ -63,7 +70,7 @@ export function CoursePlayer({
       ) : (
         <div className="grid flex-1 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_21rem]">
           <div>
-            <Video key={lecture.id} title={lecture.title} videoUrl={videoUrl} cover={cover} />
+            <Video key={lecture.id} title={lecture.title} videoUrl={videoUrl} hosted={hosted} cover={cover} />
             <div className="flex flex-col gap-7 px-4 py-8 sm:px-8 lg:px-12">
               <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
                 <div className="min-w-0 flex-[1_1_20rem]">
@@ -80,6 +87,7 @@ export function CoursePlayer({
                 )}
               </div>
               {notes}
+              {tools}
               {!lecture.hasNotes && !lecture.hasVideo && (
                 <p className="rounded-xl bg-peach p-6">
                   Your instructor hasn&apos;t added anything to this lecture yet.
@@ -123,21 +131,37 @@ export function CoursePlayer({
   );
 }
 
-function Video({ title, videoUrl, cover }: { title: string; videoUrl: string | null; cover: Cover }) {
+function Video({
+  title,
+  videoUrl,
+  hosted,
+  cover,
+}: {
+  title: string;
+  videoUrl: string | null;
+  hosted?: { url: string | null };
+  cover: Cover;
+}) {
+  if (hosted) {
+    return (
+      <div className="bg-plum">
+        {hosted.url ? (
+          <LessonVideo src={hosted.url} title={title} />
+        ) : (
+          <p className="px-4 py-16 text-center text-lg text-white">
+            This video is still being prepared. Reload the page in a few minutes.
+          </p>
+        )}
+      </div>
+    );
+  }
   if (!videoUrl) return <CourseCover cover={cover} className="h-24 sm:h-32" />;
 
   const player = playerUrl(videoUrl);
   if (player) {
     return (
       <div className="bg-plum">
-        <iframe
-          src={player}
-          title={title}
-          allow="fullscreen; picture-in-picture; encrypted-media"
-          allowFullScreen
-          referrerPolicy="strict-origin-when-cross-origin"
-          className="mx-auto aspect-video max-h-[70vh] w-full"
-        />
+        <LessonVideo src={player} title={title} />
         <p className="px-4 py-2 text-[0.9375rem] text-white sm:px-6">
           Video not playing?{" "}
           <a href={videoUrl} target="_blank" rel="noopener noreferrer" className="font-semibold underline underline-offset-2">

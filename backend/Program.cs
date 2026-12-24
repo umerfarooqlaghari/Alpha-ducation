@@ -125,6 +125,12 @@ builder.Services.AddHttpClient<ICloudflareQueueService, CloudflareQueueService>(
 builder.Services.AddHttpClient<IGoogleSignInService, GoogleSignInService>();
 builder.Services.AddHttpClient<IAppleSignInService, AppleSignInService>();
 builder.Services.AddHttpClient<IEmailService, EmailService>();
+builder.Services.AddHttpClient<IAiService, AiService>(client => client.Timeout = TimeSpan.FromSeconds(75));
+builder.Services.AddHttpClient<IVideoService, VideoService>(client => client.Timeout = TimeSpan.FromSeconds(20));
+builder.Services.AddHttpClient<IStripeService, StripeService>();
+builder.Services.AddScoped<PurchaseService>();
+builder.Services.AddScoped<UsageLimiter>();
+builder.Services.AddScoped<Lessons>();
 builder.Services.AddSingleton<IR2StorageService, R2StorageService>();
 builder.Services.AddScoped<ICacheService, CacheService>();
 builder.Services.AddScoped<ITokenService, TokenService>();

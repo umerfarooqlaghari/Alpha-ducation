@@ -22,8 +22,11 @@ public sealed class ReviewController : ControllerBase
     private readonly ICacheService _cache;
     private readonly ILogger<ReviewController> _logger;
 
-    public ReviewController(ApplicationDbContext db, ICacheService cache, ILogger<ReviewController> logger)
+    private readonly IVideoService _videos;
+
+    public ReviewController(ApplicationDbContext db, ICacheService cache, IVideoService videos, ILogger<ReviewController> logger)
     {
+        _videos = videos;
         _db = db;
         _cache = cache;
         _logger = logger;
@@ -44,6 +47,7 @@ public sealed class ReviewController : ControllerBase
             .Select(c => new { c.Id, c.Title, InstructorName = c.Instructor.FullName, c.PriceCents, LectureCount = c.Lectures.Count, IsPublic = c.Release != null })
             .ToListAsync(),
         Public = await _db.CourseReleases
+            .Where(r => r.Course.DeletedAtUtc == null)
             .OrderBy(r => r.Title)
             .Select(r => new { Id = r.CourseId, r.Title, InstructorName = r.Course.Instructor.FullName, r.PriceCents, r.LectureCount })
             .ToListAsync()
@@ -53,7 +57,7 @@ public sealed class ReviewController : ControllerBase
     public async Task<IActionResult> Get(Guid id)
     {
         var course = await _db.Courses
-            .Where(c => c.Id == id && c.LibraryVersion == null && (c.Review == ReviewStatus.InReview || c.Release != null))
+            .Where(c => c.Id == id && c.LibraryVersion == null && c.DeletedAtUtc == null && (c.Review == ReviewStatus.InReview || c.Release != null))
             .Include(c => c.Lectures).Include(c => c.Release).Include(c => c.Instructor)
             .AsNoTracking()
             .FirstOrDefaultAsync();
@@ -68,17 +72,29 @@ public sealed class ReviewController : ControllerBase
             IsPublic = course.Release is not null,
             InstructorName = course.Instructor.FullName,
             InstructorEmail = course.Instructor.Email,
+            Buyers = await _db.Purchases.CountAsync(p => p.CourseId == id && p.Status == PurchaseStatus.Paid),
             Version = VersionOf(course),
             Lectures = LecturesOf(course)
         });
     }
 
     private static List<ReleasedLecture> LecturesOf(Course course) =>
-        course.Lectures.OrderBy(l => l.Position).Select(l => new ReleasedLecture(l.Id, l.Title, l.Notes, l.VideoUrl)).ToList();
+        course.Lectures.OrderBy(l => l.Position).Select(l => new ReleasedLecture(l.Id, l.Title, l.Notes, l.VideoUrl, l.StreamId)).ToList();
 
     private static string VersionOf(Course course) =>
         Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(
             new { course.Title, course.Description, course.Category, course.PriceCents, Lectures = LecturesOf(course) })));
+
+    [HttpGet("{id:guid}/lectures/{lectureId:guid}/player")]
+    public async Task<IActionResult> Player(Guid id, Guid lectureId) =>
+        await _db.Courses
+            .Where(c => c.Id == id && (c.Review == ReviewStatus.InReview || c.Release != null))
+            .SelectMany(c => c.Lectures)
+            .Where(l => l.Id == lectureId)
+            .Select(l => l.StreamId)
+            .FirstOrDefaultAsync() is { } video
+            ? Ok(new { url = await _videos.PlayerAsync(video) })
+            : NotFound();
 
     /// <summary>Makes a copy of the course as it is now, which is what the public sees from then on.</summary>
     [HttpPost("{id:guid}/approve")]
@@ -95,6 +111,7 @@ public sealed class ReviewController : ControllerBase
         }
 
         var lectures = LecturesOf(course);
+        var replaced = course.Release?.ReadLectures().Select(l => l.StreamId).ToList() ?? [];
         if (course.Release is null)
         {
             course.Release = new CourseRelease { CourseId = id };
@@ -115,6 +132,7 @@ public sealed class ReviewController : ControllerBase
         await _db.SaveChangesAsync();
         _logger.LogInformation("{Reviewer} approved course {CourseId}", User.FindFirstValue(ClaimTypes.NameIdentifier), id);
         await CatalogueController.ForgetAsync(_cache, course.Release);
+        await _videos.DeleteUnusedAsync(replaced);
         return NoContent();
     }
 
@@ -141,6 +159,7 @@ public sealed class ReviewController : ControllerBase
         await _db.SaveChangesAsync();
         _logger.LogInformation("{Reviewer} took down course {CourseId}", User.FindFirstValue(ClaimTypes.NameIdentifier), id);
         await CatalogueController.ForgetAsync(_cache, release);
+        await _videos.DeleteUnusedAsync(release.ReadLectures().Select(l => l.StreamId));
         return NoContent();
     }
 }

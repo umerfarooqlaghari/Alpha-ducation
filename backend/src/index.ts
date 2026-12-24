@@ -1,8 +1,10 @@
 import { Container, getContainer } from "@cloudflare/containers";
 import { isCatalogue, serveCatalogue } from "./catalogue-cache";
+import { AI_HOST, askAi } from "./ai";
 import { EMAIL_HOST, sendEmails } from "./email";
 import { serveImage } from "./images";
 import { refuse, type Limits } from "./limit";
+import { handleVideo, VIDEO_HOST } from "./video";
 
 export interface Env extends Limits {
   DOTNET_BACKEND: DurableObjectNamespace<DotnetBackend>;
@@ -12,6 +14,10 @@ export interface Env extends Limits {
   IMAGES: ImagesBinding;
   /** Cloudflare Email Service, which needs no key. */
   EMAIL: SendEmail;
+  /** Writes quizzes and course drafts. */
+  AI: Ai;
+  /** Holds the videos of paid courses. */
+  STREAM: StreamBinding;
 
   // ASP.NET Core runtime & database
   ASPNETCORE_ENVIRONMENT?: string;
@@ -57,6 +63,10 @@ export interface Env extends Limits {
   Cloudflare__Queue__ProducerWorkerUrl?: string;
   Cloudflare__Queue__ProducerSecret?: string;
 
+  // Stripe: a key that starts with sk_test_ or rk_test_, and the webhook's secret
+  Stripe__SecretKey?: string;
+  Stripe__WebhookSecret?: string;
+
   // Upstash Redis
   UpstashRedis__ConnectionString?: string;
   UpstashRedis__RestUrl?: string;
@@ -92,6 +102,8 @@ const FORWARDED_ENV_KEYS = [
   "Cloudflare__Queue__QueueId",
   "Cloudflare__Queue__ProducerWorkerUrl",
   "Cloudflare__Queue__ProducerSecret",
+  "Stripe__SecretKey",
+  "Stripe__WebhookSecret",
   "UpstashRedis__ConnectionString",
   "UpstashRedis__RestUrl",
   "UpstashRedis__RestToken",
@@ -114,15 +126,22 @@ function buildContainerEnv(env: Env): Record<string, string> {
 export class DotnetBackend extends Container<Env> {
   defaultPort = 8080;
   sleepAfter = "10m";
-  envVars = { ...buildContainerEnv(this.env), EmailUrl: `http://${EMAIL_HOST}/` };
+  envVars = {
+    ...buildContainerEnv(this.env),
+    EmailUrl: `http://${EMAIL_HOST}/`,
+    AiUrl: `http://${AI_HOST}/`,
+    VideoUrl: `http://${VIDEO_HOST}/`,
+  };
 }
 
 // Assigned here, not as a static field: a field would hide the setter that registers it.
 DotnetBackend.outboundByHost = {
   [EMAIL_HOST]: (request: Request, env: unknown) => sendEmails(request, (env as Env).EMAIL),
+  [AI_HOST]: (request: Request, env: unknown) => askAi(request, (env as Env).AI),
+  [VIDEO_HOST]: (request: Request, env: unknown) => handleVideo(request, (env as Env).STREAM),
 };
 
-// The container's requests to EMAIL_HOST only reach this Worker when it exports this.
+// The container's requests to these hosts only reach this Worker when it exports this.
 export { ContainerProxy } from "@cloudflare/containers";
 
 export default {

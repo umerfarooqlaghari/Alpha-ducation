@@ -28,11 +28,15 @@
   "images": { "binding": "IMAGES" },
   // Sends the emails about accounts and classes. The domain is set up in Cloudflare, under Email Service.
   "send_email": [{ "name": "EMAIL", "allowed_sender_addresses": ["no-reply@edlumio.com"] }],
+  // Writes quizzes and course drafts. 10,000 units a day are free, and the API limits how much it asks.
+  "ai": { "binding": "AI" },
+  // Holds the videos of paid courses. Uploads work once Stream is bought in the dashboard.
+  "stream": { "binding": "STREAM" },
   "containers": [
     {
       "class_name": "DotnetBackend",
       "image": "./Dockerfile",
-      // 1/4 CPU and 1 GiB. On the smallest size the API took about 30 seconds to wake up, and the sites wait 15.
+      // 1/4 CPU and 1 GiB. It wakes up in up to 15 seconds, and the sites wait 30. The smallest size needed longer.
       "instance_type": "basic",
       "max_instances": 3
     }

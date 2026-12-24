@@ -5,6 +5,7 @@ import { CourseCover, coverFor } from "@/components/course-cover";
 import { Field } from "@/components/field";
 import { FormError } from "@/components/form-error";
 import { TextArea } from "@/components/text-area";
+import { categories } from "@/lib/categories";
 import { parsePrice, priceLabel, shareLabel } from "@/lib/price";
 import { INSTRUCTOR_SHARE } from "@/lib/terms";
 import { type CourseState, saveCourse } from "./actions";
@@ -63,7 +64,7 @@ export function CourseForm({
               <option value="" disabled>
                 Pick one
               </option>
-              {["Design", "Development", "Data science", "Business", "Finance", "Marketing"].map((name) => (
+              {categories.map((name) => (
                 <option key={name}>{name}</option>
               ))}
             </select>

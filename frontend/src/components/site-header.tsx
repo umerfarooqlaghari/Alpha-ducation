@@ -60,6 +60,9 @@ async function AccountNav() {
       <div id="profile-menu" popover="auto" className="profile-menu">
         <p className="font-semibold wrap-anywhere">{user.fullName}</p>
         <p className="text-[0.9375rem] wrap-anywhere text-muted">{user.email}</p>
+        <Link href="/notes" className="link mt-3 inline-block">
+          My notes
+        </Link>
         <form action={logOut} className="mt-4">
           <button className="btn btn-secondary w-full">Log out</button>
         </form>

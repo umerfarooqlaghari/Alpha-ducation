@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { notFound } from "next/navigation";
 import type { Category, CourseSummary } from "@/lib/courses";
-import { callApi } from "@/lib/session";
+import { callApi, callApiAsUser } from "@/lib/session";
 
 export type OpenCourse = {
   id: string;
@@ -28,6 +28,12 @@ export type OpenLecture = {
   locked: boolean;
   videoUrl: string | null;
 };
+
+/** Whether this visitor has the course already, and whether it can be bought. */
+export async function getOffer(id: string): Promise<{ owned: boolean; canBuy: boolean }> {
+  const response = await callApiAsUser(`/payments/courses/${encodeURIComponent(id)}`).catch(() => null);
+  return response?.ok ? response.json() : { owned: false, canBuy: false };
+}
 
 /** The open courses, or null when the API can't be reached. */
 export async function getCatalogue(): Promise<CourseSummary[] | null> {

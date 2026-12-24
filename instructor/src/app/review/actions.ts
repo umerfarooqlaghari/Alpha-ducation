@@ -1,5 +1,7 @@
 "use server";
 
+import type { Player } from "@/components/hosted-video";
+import { callApiAsUser } from "@/lib/session";
 import { redirect } from "next/navigation";
 import { send, text } from "@/lib/send";
 
@@ -19,4 +21,11 @@ export async function sendBack(id: string, action: "send-back" | "take-down", _:
   const { error } = await send("POST", path(id, action), { note });
   if (error) return { note, error };
   redirect("/review");
+}
+
+export async function loadReviewPlayer(courseId: string, lectureId: string): Promise<Player | null> {
+  const response = await callApiAsUser(
+    `/review/${encodeURIComponent(courseId)}/lectures/${encodeURIComponent(lectureId)}/player`,
+  ).catch(() => null);
+  return response?.ok ? response.json() : null;
 }

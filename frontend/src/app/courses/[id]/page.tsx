@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { BuyCourse } from "@/components/buy-course";
 import { categoryCovers } from "@/components/course-card";
 import { CoursePlayer } from "@/components/course-player";
+import { StickyNotes } from "@/components/sticky-notes";
 import { priceLabel } from "@/lib/courses";
-import { getOpenCourse, getOpenLecture } from "@/lib/catalogue";
+import { getOffer, getOpenCourse, getOpenLecture } from "@/lib/catalogue";
+import { getNotes } from "@/lib/notes";
 
 type Props = PageProps<"/courses/[id]">;
 
@@ -27,9 +32,10 @@ export default async function OpenCoursePage({ params, searchParams }: Props) {
       videoUrl={lecture.videoUrl}
       notes={
         lecture.locked ? (
-          <div className="flex max-w-[68ch] flex-col gap-2 rounded-xl bg-peach p-6">
-            <p className="text-2xl font-bold">{priceLabel(course.priceCents)}</p>
-            <p>This lecture is part of a paid course. You can&apos;t buy courses on Edlumio yet, but you will be able to soon.</p>
+          <div className="flex max-w-[68ch] flex-col items-start gap-3 rounded-xl bg-peach p-6">
+            <Suspense fallback={<p className="text-2xl font-bold">{priceLabel(course.priceCents)}</p>}>
+              <Offer id={course.id} priceCents={course.priceCents} lectureId={lecture.id} />
+            </Suspense>
           </div>
         ) : lecture.plainText ? (
           lecture.notes && (
@@ -41,6 +47,13 @@ export default async function OpenCoursePage({ params, searchParams }: Props) {
             className="lesson border-t border-line pt-7"
             dangerouslySetInnerHTML={{ __html: lecture.notes }}
           />
+        )
+      }
+      tools={
+        !lecture.locked && (
+          <Suspense key={lecture.id}>
+            <Notes courseId={course.id} lectureId={lecture.id} />
+          </Suspense>
         )
       }
     >
@@ -56,5 +69,37 @@ export default async function OpenCoursePage({ params, searchParams }: Props) {
         </p>
       )}
     </CoursePlayer>
+  );
+}
+
+async function Notes({ courseId, lectureId }: { courseId: string; lectureId: string }) {
+  return <StickyNotes courseId={courseId} lectureId={lectureId} notes={await getNotes(courseId, lectureId)} />;
+}
+
+async function Offer({ id, priceCents, lectureId }: { id: string; priceCents: number; lectureId: string }) {
+  const { owned, canBuy } = await getOffer(id);
+  if (owned) {
+    return (
+      <>
+        <p>You have this course.</p>
+        <Link href={`/learning/courses/${id}?lecture=${lectureId}`} className="btn btn-primary">
+          Open this lecture
+        </Link>
+      </>
+    );
+  }
+  return (
+    <>
+      <p className="text-2xl font-bold">{priceLabel(priceCents)}</p>
+      {canBuy ? (
+        <>
+          <p>Pay once and keep the course. It comes with AI quizzes on its lectures.</p>
+          <BuyCourse courseId={id} price={priceLabel(priceCents)} />
+          <p className="text-[0.9375rem] text-muted">You pay on Stripe&apos;s page. Edlumio never sees your card.</p>
+        </>
+      ) : (
+        <p>This lecture is part of a paid course. You can&apos;t buy courses on Edlumio yet, but you will be able to soon.</p>
+      )}
+    </>
   );
 }

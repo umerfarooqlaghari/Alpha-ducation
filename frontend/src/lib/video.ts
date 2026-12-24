@@ -12,7 +12,7 @@ export function playerUrl(link: string): string | null {
         : ["embed", "shorts", "live"].includes(parts[0])
           ? parts[1]
           : url.searchParams.get("v");
-    return id && /^[\w-]{11}$/.test(id) ? `https://www.youtube-nocookie.com/embed/${id}` : null;
+    return id && /^[\w-]{11}$/.test(id) ? `https://www.youtube-nocookie.com/embed/${id}?enablejsapi=1` : null;
   }
   if (host === "vimeo.com" && /^\d+$/.test(parts[0] ?? "")) {
     // Unlisted videos have a second, secret part that the player needs.
