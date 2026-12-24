@@ -181,8 +181,8 @@ public sealed class AuthTests : IAsyncLifetime
             host.UseSetting("ConnectionStrings:DefaultConnection", $"{Server};Database={_database}");
             host.UseSetting("Jwt:Key", jwtKey);
             host.UseSetting("UpstashRedis:ConnectionString", "");
-            host.UseSetting("Google:ClientId", google is null ? "" : "test-client");
-            host.UseSetting("Google:ClientSecret", google is null ? "" : "test-secret");
+            host.UseSetting("OAuth:Google:ClientId", google is null ? "" : "test-client");
+            host.UseSetting("OAuth:Google:ClientSecret", google is null ? "" : "test-secret");
             if (google is not null)
             {
                 host.ConfigureTestServices(services => services

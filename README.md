@@ -26,7 +26,7 @@ Copy `.env.example` to `.env` (gitignored) and fill in your credentials. The `ap
 
 - **Postgres**: `ConnectionStrings__DefaultConnection`. The value in `.env.example` matches the container above, and a commented line shows the format for PlanetScale. The API creates or updates its tables in this database each time it starts.
 - **JWT key**: `Jwt__Key`, at least 32 characters. The API does not start without it. Generate one with `openssl rand -base64 48`.
-- **Google sign-in**: `Google__ClientId`, `Google__ClientSecret`. Optional; the button is hidden until both are set. See [Google sign-in](#google-sign-in).
+- **Google sign-in**: `OAuth__Google__ClientId`, `OAuth__Google__ClientSecret`. Optional; the button is hidden until both are set. See [Google sign-in](#google-sign-in).
 - **Cloudflare (shared)**: `Cloudflare__AccountId`, `Cloudflare__ApiToken`
 - **Cloudflare D1**: `Cloudflare__D1__DatabaseId`
   - Optional. `ICloudflareD1Service` queries D1 via Cloudflare's REST API; user accounts do not use it.
@@ -93,6 +93,6 @@ In [Google Auth Platform > Clients](https://console.developers.google.com/auth/c
 - `https://alpha-ducation-frontend.mumerfarooqlaghari.workers.dev/auth/google/callback`
 - `http://localhost:3000/auth/google/callback`
 
-Add one for each other address the student site runs on. Then set `Google__ClientId` and `Google__ClientSecret` as secrets on the API's Worker, `alpha-ducation`, and in `backend/.env` for local use.
+Add one for each other address the student site runs on. Then set `OAuth__Google__ClientId` and `OAuth__Google__ClientSecret` as secrets on the API's Worker, `alpha-ducation`, and in `backend/.env` for local use.
 
 An account with the same email is linked. If that email was never confirmed, linking removes the account's password, because whoever chose it did not prove they own the email.
