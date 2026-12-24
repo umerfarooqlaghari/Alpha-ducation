@@ -20,7 +20,16 @@ export type Lecture = {
   title: string;
   notes: string;
   videoUrl: string | null;
+  /** The video is on Edlumio itself, in place of a link. */
+  isHosted: boolean;
+  /** What the lecture should teach, from the course designer. */
+  goal: string;
+  /** What the instructor says in the video. Students don't see it. */
+  script: string;
+  slides: Slide[];
 };
+
+export type Slide = { title: string; points: string[] };
 
 export type Course = {
   id: string;

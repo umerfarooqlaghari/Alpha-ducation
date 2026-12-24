@@ -3,6 +3,8 @@ import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { priceLabel } from "@/lib/price";
 import { getReview } from "@/lib/review";
+import { HostedVideo } from "@/components/hosted-video";
+import { loadReviewPlayer } from "../actions";
 import { AnswerForm } from "../answer-form";
 
 export const metadata: Metadata = { title: "Review a course" };
@@ -25,7 +27,7 @@ export default async function ReviewCoursePage({ params }: PageProps<"/review/[i
         <p className="max-w-[68ch] whitespace-pre-line wrap-anywhere">{course.description}</p>
         {!waiting && (
           <p className="max-w-2xl rounded-xl bg-peach p-5">
-            This course is live. Below is the instructor&apos;s own copy, which can have changes that students don&apos;t see yet.
+            This course is live{course.buyers > 0 && `, and ${course.buyers} ${course.buyers === 1 ? "person has" : "people have"} bought it. If you take it down, they lose it too, so refund them in Stripe`}. Below is the instructor&apos;s own copy, which can have changes that students don&apos;t see yet.
           </p>
         )}
       </div>
@@ -42,6 +44,7 @@ export default async function ReviewCoursePage({ params }: PageProps<"/review/[i
                   {lecture.videoUrl}
                 </a>
               )}
+              {lecture.streamId && <HostedVideo title={lecture.title} load={loadReviewPlayer.bind(null, course.id, lecture.id)} />}
               {lecture.notes && <p className="max-w-[68ch] whitespace-pre-line wrap-anywhere">{lecture.notes}</p>}
             </li>
           ))}

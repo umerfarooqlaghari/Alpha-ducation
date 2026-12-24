@@ -1,6 +1,6 @@
 import "server-only";
 import { notFound, redirect } from "next/navigation";
-import type { Lecture, Review } from "@/lib/courses";
+import type { Review } from "@/lib/courses";
 import { callApiAsUser, getUser } from "@/lib/session";
 
 export type ReviewItem = {
@@ -24,7 +24,9 @@ export type ReviewCourse = {
   instructorEmail: string;
   /** Sent back with an approval, so that only what was read is approved. */
   version: string;
-  lectures: Lecture[];
+  /** How many people bought it. */
+  buyers: number;
+  lectures: { id: string; title: string; notes: string; videoUrl: string | null; streamId: string | null }[];
 };
 
 async function load<T>(path: string): Promise<T> {

@@ -11,13 +11,13 @@ export function middleware(request: NextRequest) {
   const development = process.env.NODE_ENV === "development";
   const policy = [
     "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}'${development ? " 'unsafe-eval'" : ""}`,
+    `script-src 'self' 'nonce-${nonce}' https://embed.cloudflarestream.com${development ? " 'unsafe-eval'" : ""}`,
     // Styles are written on elements in a few places, which a nonce can't allow.
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: https:",
     "font-src 'self'",
     `connect-src 'self'${development ? " ws:" : ""}`,
-    "frame-src https://www.youtube-nocookie.com https://player.vimeo.com",
+    "frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://*.cloudflarestream.com",
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'self'",

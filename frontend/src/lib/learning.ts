@@ -14,7 +14,15 @@ export type LearningCourse = {
   title: string;
   description: string;
   instructorName: string;
-  lectures: { id: string; title: string; notes: string; videoUrl: string | null }[];
+  priceCents: number;
+  lectures: {
+    id: string;
+    title: string;
+    notes: string;
+    videoUrl: string | null;
+    /** The video is on Edlumio itself. `getPlayer` gives its address. */
+    isHosted: boolean;
+  }[];
 };
 
 async function load<T>(path: string): Promise<T> {
@@ -24,6 +32,14 @@ async function load<T>(path: string): Promise<T> {
   if (!response.ok) throw new Error(`${path} returned ${response.status}`);
   return response.json();
 }
+
+export type BoughtCourse = { id: string; title: string; description: string; lectureCount: number; instructorName: string };
+
+export const getBought = () => load<BoughtCourse[]>("/learning/bought");
+
+/** The address of a player for this student, or null while the video is being prepared. */
+export const getPlayer = async (courseId: string, lectureId: string) =>
+  (await load<{ url: string | null }>(`/learning/courses/${encodeURIComponent(courseId)}/lectures/${encodeURIComponent(lectureId)}/player`)).url;
 
 export const getClasses = () => load<LearningClass[]>("/learning/classes");
 export const getCourse = (id: string) =>

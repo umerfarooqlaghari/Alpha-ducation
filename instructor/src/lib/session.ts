@@ -19,7 +19,7 @@ export type User = {
 export function callApi(path: string, init?: RequestInit) {
   return fetch(`${API_URL}${path}`, {
     ...init,
-    signal: AbortSignal.timeout(15_000),
+    signal: init?.signal ?? AbortSignal.timeout(15_000),
   });
 }
 

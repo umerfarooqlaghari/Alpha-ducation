@@ -13,6 +13,7 @@ export function Console({ children }: { children: React.ReactNode }) {
         <NavLink href="/dashboard" sections={["/dashboard", "/courses", "/classes"]}>
           Dashboard
         </NavLink>
+        <NavLink href="/sales">Sales</NavLink>
         <NavLink href="/profile">Profile</NavLink>
         <Suspense>
           <ReviewLink />

@@ -22,10 +22,15 @@ export default async function DashboardPage() {
       <section className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h2>Your courses</h2>
-          <Link href="/courses/new" className="btn btn-primary">
-            <Icon name="plus" />
-            New course
-          </Link>
+          <div className="flex flex-wrap gap-3">
+            <Link href="/courses/design" className="btn btn-secondary">
+              Plan one with AI
+            </Link>
+            <Link href="/courses/new" className="btn btn-primary">
+              <Icon name="plus" />
+              New course
+            </Link>
+          </div>
         </div>
         {courses.length === 0 ? (
           <div className="grid overflow-hidden rounded-2xl bg-peach sm:grid-cols-[1fr_17rem]">

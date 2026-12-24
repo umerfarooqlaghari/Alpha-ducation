@@ -29,7 +29,7 @@ export default async function EditCoursePage({ params }: PageProps<"/courses/[id
       )}
       <DeleteButton
         label="Delete course"
-        question="This deletes the course and all its lectures, and students lose it. You can't undo it."
+        question="This deletes the course and all its lectures. Students in your classes lose it, and people who bought it keep it. You can't undo it."
         action={deleteCourse.bind(null, course.id)}
       />
     </FormPage>

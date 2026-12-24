@@ -16,8 +16,10 @@ export function middleware(request: NextRequest) {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data:",
     "font-src 'self'",
-    `connect-src 'self'${development ? " ws:" : ""}`,
-    "frame-src 'none'",
+    `connect-src 'self' https://*.videodelivery.net https://*.cloudflarestream.com${development ? " ws:" : ""}`,
+    "frame-src https://*.cloudflarestream.com",
+    // The recording, before it's uploaded.
+    "media-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'none'",
     "form-action 'self'",

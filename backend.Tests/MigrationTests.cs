@@ -24,8 +24,8 @@ public sealed class MigrationTests : ApiTest
         await using (var db = new ApplicationDbContext(new DbContextOptionsBuilder<ApplicationDbContext>().UseNpgsql(ConnectionString).Options))
         {
             await db.Database.ExecuteSqlRawAsync("""
-                INSERT INTO "AspNetUsers" ("Id", "FullName", "UserName", "NormalizedUserName", "Email", "NormalizedEmail", "EmailConfirmed", "PhoneNumberConfirmed", "TwoFactorEnabled", "LockoutEnabled", "AccessFailedCount")
-                VALUES ('old', 'Old', 'old@example.com', 'OLD@EXAMPLE.COM', 'old@example.com', 'OLD@EXAMPLE.COM', true, false, false, true, 0);
+                INSERT INTO "AspNetUsers" ("Id", "FullName", "UserName", "NormalizedUserName", "Email", "NormalizedEmail", "EmailConfirmed", "PhoneNumberConfirmed", "TwoFactorEnabled", "LockoutEnabled", "AccessFailedCount", "CreatedAtUtc")
+                VALUES ('old', 'Old', 'old@example.com', 'OLD@EXAMPLE.COM', 'old@example.com', 'OLD@EXAMPLE.COM', true, false, false, true, 0, now());
                 INSERT INTO "Courses" ("Id", "InstructorId", "Title", "Description", "Category", "PriceCents", "Review", "CreatedAtUtc")
                 VALUES ('11111111-1111-1111-1111-111111111111', 'old', 'Old course', 'd', 'Development', 0, 'Approved', now());
                 INSERT INTO "Lectures" ("Id", "CourseId", "Position", "Title", "Notes") VALUES ('22222222-2222-2222-2222-222222222222', '11111111-1111-1111-1111-111111111111', 1, 'One', 'text');
