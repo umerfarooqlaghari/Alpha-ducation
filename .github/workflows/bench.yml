@@ -1,0 +1,31 @@
+name: bench
+on: { push: { branches: [claude/bench-tmp] } }
+permissions: { contents: read }
+jobs:
+  bench:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_PASSWORD: postgres }
+        ports: ["5432:5432"]
+        options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -q -t old -f backend/Dockerfile.old backend && docker build -q -t new backend && docker images
+      - run: |
+          cat > run.sh <<'S'
+          start(){ docker rm -f api >/dev/null 2>&1; docker run -d --name api --network host --cpus $2 --memory $3 --memory-swap $3 -e "ConnectionStrings__DefaultConnection=Host=localhost;Username=postgres;Password=postgres" -e Jwt__Key=only-for-this-check-and-at-least-32-characters -e EmailUrl=http://localhost:9/ $1 >/dev/null; }
+          t(){ curl -s -m 120 -o /dev/null -w "$1 %{http_code} %{time_total}s | " "${@:2}"; }
+          J='Content-Type: application/json'; U=http://localhost:8080/api
+          start new 2 2g; for i in $(seq 90); do curl -sf $U/health >/dev/null && break; sleep 1; done; sleep 60
+          curl -s -o /dev/null -w "register %{http_code}\n" -H "$J" -d '{"email":"a@example.com","password":"Passw0rd1","fullName":"A B"}' $U/auth/register
+          for v in "old 0.0625 256m" "new 0.0625 256m" "old 0.25 1g" "new 0.25 1g" "new 0.5 4g"; do for r in 1 2; do
+            s=$(date +%s.%N); start $v; until curl -s -m 2 -o /dev/null $U/auth/google; do sleep 0.1; done; e=$(date +%s.%N)
+            printf "%s | up %.1fs | " "$v" $(echo "$e-$s"|bc)
+            t google $U/auth/google; t forgot -H "$J" -d '{"email":"a@example.com","teaching":true}' $U/auth/forgot; t login -H "$J" -d '{"email":"a@example.com","password":"Passw0rd1"}' $U/auth/login; t catalogue $U/catalogue; t login2 -H "$J" -d '{"email":"a@example.com","password":"Passw0rd1"}' $U/auth/login
+            docker stats --no-stream --format '{{.MemUsage}}' api
+          done; done
+          S
+          bash run.sh
