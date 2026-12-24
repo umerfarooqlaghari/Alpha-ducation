@@ -7,7 +7,7 @@ export async function ConfirmNotice() {
   // An API that doesn't know about confirming yet leaves this out.
   if (user?.emailConfirmed !== false) return null;
   return (
-    <section aria-label="Confirm your email" className="border-b border-line bg-sun/20 px-4 py-2.5 sm:px-8">
+    <section aria-label="Confirm your email" className="border-b border-line bg-sun/20 px-4 py-2.5 sm:px-8 xl:px-12">
       <SendConfirmation email={user.email} />
     </section>
   );

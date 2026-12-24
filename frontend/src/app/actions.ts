@@ -1,5 +1,6 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { allowed, TOO_MANY } from "@/lib/limit";
 import { callApi, callApiAsUser, endSession, pageAfterLogin, startSession } from "@/lib/session";
@@ -66,6 +67,8 @@ export async function confirmEmail(token: string): Promise<{ error?: string }> {
     return { error: "This link is too old, or it was made for another account. Send yourself a new one at the top of the page." };
   }
   if (!response?.ok) return { error: UNREACHABLE };
+  // The notice is in the layout, which a redirect alone leaves as it was.
+  refresh();
   redirect("/learning");
 }
 
