@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Icon } from "./icons";
 
 /** A page with one form, under a link back to where the person came from. */
 export function FormPage({
@@ -11,12 +12,15 @@ export function FormPage({
   children: React.ReactNode;
 }) {
   return (
-    <div className="page flex max-w-2xl flex-col items-start gap-6">
-      <Link href={back.href} className="link wrap-anywhere">
-        {back.label}
-      </Link>
-      <h1>{title}</h1>
+    <>
+      <div className="flex flex-col gap-2">
+        <Link href={back.href} className="back-link">
+          <Icon name="back" />
+          <span className="truncate">{back.label}</span>
+        </Link>
+        <h1>{title}</h1>
+      </div>
       {children}
-    </div>
+    </>
   );
 }

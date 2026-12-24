@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CopyButton } from "@/components/copy-button";
 import { DeleteButton } from "@/components/delete-button";
+import { Icon } from "@/components/icons";
 import { getClass } from "@/lib/classes";
 import { getCourses } from "@/lib/courses";
 import { deleteClass, removeInvite } from "../actions";
@@ -16,25 +17,24 @@ export default async function ClassPage({ params }: PageProps<"/classes/[id]">) 
 
   return (
     <>
-      <div className="bg-marker">
-        <div className="page flex flex-col items-start gap-4">
-          <Link href="/dashboard" className="font-semibold underline underline-offset-2">
-            Dashboard
-          </Link>
-          <h1 className="text-4xl wrap-anywhere">{classroom.name}</h1>
-        </div>
+      <div className="flex flex-col gap-3">
+        <Link href="/dashboard" className="back-link">
+          <Icon name="back" />
+          Dashboard
+        </Link>
+        <h1 className="wrap-anywhere">{classroom.name}</h1>
       </div>
-      <div className="page grid items-start gap-10 lg:grid-cols-[1fr_20rem]">
+      <div className="grid items-start gap-8 xl:grid-cols-[minmax(0,1fr)_22rem]">
         <section className="flex min-w-0 flex-col gap-6">
           <h2>Students</h2>
           <InviteForm classId={classroom.id} />
           {classroom.invites.length > 0 && (
-            <ul className="divide-y divide-line rounded-lg border border-line">
+            <ul className="divide-y divide-line rounded-xl border border-line bg-white">
               {classroom.invites.map((invite) => (
-                <li key={invite.id} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-6">
-                  <div className="min-w-48 flex-1">
+                <li key={invite.id} className="flex flex-wrap items-center gap-3 px-4 py-3 sm:px-5">
+                  <div className="min-w-full flex-1 sm:min-w-48">
                     <p className="font-semibold wrap-anywhere">{invite.studentName ?? invite.email}</p>
-                    <p className="text-sm wrap-anywhere text-muted">
+                    <p className="text-[0.9375rem] wrap-anywhere text-muted">
                       {invite.studentName
                         ? `Joined, invited as ${invite.email}`
                         : invite.emailed
@@ -48,7 +48,7 @@ export default async function ClassPage({ params }: PageProps<"/classes/[id]">) 
                   <form action={removeInvite.bind(null, classroom.id, invite.id)}>
                     <button
                       aria-label={`Remove ${invite.studentName ?? invite.email}`}
-                      className="btn px-3 text-danger hover:bg-danger/5"
+                      className="btn px-3 text-danger max-sm:-ml-3 hover:bg-danger/5"
                     >
                       Remove
                     </button>

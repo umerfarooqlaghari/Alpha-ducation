@@ -1,19 +1,40 @@
 @import "tailwindcss";
 
 @theme inline {
-  --font-sans: var(--font-schibsted), system-ui, sans-serif;
+  --font-sans: var(--font-hanken), system-ui, sans-serif;
 }
 
 @theme {
-  --color-ink: #0b1f18;
-  --color-muted: #4a5f57;
-  --color-line: #c9d9d0;
-  --color-mist: #e6f6ec;
-  --color-brand: #00794c;
-  --color-brand-dark: #005a38;
-  --color-marker: #ffc91f;
-  --color-coral: #ff6242;
-  --color-danger: #b3261e;
+  --color-ink: #2c1722;
+  --color-muted: #6b505c;
+  --color-line: #ebdfdd;
+  --color-mist: #fbf8f7;
+  --color-blush: #fdecec;
+  --color-peach: #ffe9dc;
+  --color-brand: #a51a45;
+  --color-brand-dark: #7d1234;
+  --color-plum: #3b1830;
+  --color-sun: #ffb84d;
+  --color-tangerine: #ff7a45;
+  --color-danger: #a3201b;
+
+  --ease-soft: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-settle: settle 0.42s var(--ease-soft) backwards;
+  --animate-grow: grow 0.5s var(--ease-soft) backwards;
+
+  @keyframes settle {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+  }
+
+  @keyframes grow {
+    from {
+      opacity: 0.2;
+      transform: scaleY(0.15);
+    }
+  }
 }
 
 @layer base {
@@ -22,61 +43,85 @@
   }
 
   body {
-    @apply bg-white font-sans text-ink;
+    @apply bg-mist font-sans text-ink;
   }
 
   h1 {
-    @apply text-3xl font-extrabold tracking-tight text-balance;
+    @apply text-3xl leading-tight font-bold tracking-tight text-balance;
   }
 
   h2 {
-    @apply text-2xl font-extrabold tracking-tight text-balance;
+    @apply text-[1.375rem] leading-tight font-bold tracking-tight text-balance;
   }
 
   :focus-visible {
-    @apply outline-2 outline-offset-2 outline-ink;
+    @apply outline-3 outline-offset-2 outline-brand;
   }
 
-  .bg-brand :focus-visible,
-  .bg-ink :focus-visible {
-    @apply outline-white;
+  .bg-plum :focus-visible {
+    @apply outline-sun;
   }
 
   .bg-white :focus-visible {
-    @apply outline-ink;
+    @apply outline-brand;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation: none !important;
+      transition: none !important;
+    }
   }
 }
 
 @layer components {
   .btn {
-    @apply inline-flex h-11 cursor-pointer items-center justify-center rounded-md px-5 font-semibold whitespace-nowrap disabled:cursor-default disabled:opacity-60;
+    @apply inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg px-5 font-semibold whitespace-nowrap transition duration-200 ease-soft active:scale-[0.97] disabled:cursor-default disabled:opacity-60;
   }
 
   .btn-primary {
     @apply bg-brand text-white hover:bg-brand-dark;
   }
 
-  .btn-accent {
-    @apply bg-marker text-ink hover:bg-[#ffb700];
+  .btn-sun {
+    @apply bg-sun text-ink hover:bg-[#ffcb7d];
   }
 
   .btn-secondary {
-    @apply border border-brand text-brand hover:bg-mist;
+    @apply border border-[#d9c8c6] bg-white text-ink hover:border-[#a98b90] hover:bg-[#fdf1ee];
   }
 
   .input {
-    @apply h-11 w-full rounded-md border border-[#6f877c] bg-white px-3 placeholder:text-muted aria-invalid:border-danger;
+    @apply h-11 w-full rounded-lg border border-[#98797f] bg-white px-3 transition duration-200 placeholder:text-[#76606a] hover:border-[#5f4551] focus:border-brand focus:ring-3 focus:ring-[#f8cfd6] focus:outline-none aria-invalid:border-danger;
   }
 
   .link {
     @apply font-semibold text-brand underline underline-offset-2 hover:text-brand-dark;
   }
 
+  .back-link {
+    @apply inline-flex min-h-11 max-w-full items-center gap-1.5 self-start font-semibold text-brand hover:text-brand-dark;
+  }
+
   .card {
-    @apply rounded-lg border border-line bg-white p-6;
+    @apply rounded-xl border border-line bg-white p-6;
   }
 
   .page {
-    @apply mx-auto w-full max-w-6xl px-4 py-10 sm:px-6;
+    @apply mx-auto w-full max-w-[75rem] px-4 py-9 sm:px-8;
+  }
+
+  .nav-link {
+    @apply inline-flex min-h-11 items-center rounded-lg px-3 font-semibold whitespace-nowrap text-muted transition-colors duration-200 hover:bg-[#fdf1ee] hover:text-ink aria-[current=page]:bg-blush aria-[current=page]:text-brand;
+  }
+
+  .profile-button {
+    @apply flex size-11 cursor-pointer items-center justify-center rounded-full bg-[#ffd8bf] font-bold text-ink uppercase transition-colors duration-200 hover:bg-[#ffc49e];
+  }
+
+  .profile-menu {
+    @apply fixed rounded-xl border border-line bg-white top-16 right-4 left-auto m-0 w-64 p-5 text-ink shadow-[0_12px_32px_rgb(59_24_48/0.18)] open:animate-settle xl:right-[max(1rem,calc(50vw-35.500rem))];
   }
 }

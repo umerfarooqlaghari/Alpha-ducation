@@ -16,7 +16,7 @@ export function TextArea({ name, label, hint, error, ...textarea }: Props) {
       <textarea
         id={name}
         name={name}
-        className="input h-auto py-2"
+        className="input h-auto py-2.5 leading-normal"
         aria-invalid={error ? true : undefined}
         aria-describedby={error || hint ? `${name}-note` : undefined}
         {...textarea}
@@ -25,7 +25,7 @@ export function TextArea({ name, label, hint, error, ...textarea }: Props) {
         <p
           id={`${name}-note`}
           role={error ? "alert" : undefined}
-          className={`text-sm ${error ? "text-danger" : "text-muted"}`}
+          className={`text-[0.9375rem] ${error ? "text-danger" : "text-muted"}`}
         >
           {error || hint}
         </p>

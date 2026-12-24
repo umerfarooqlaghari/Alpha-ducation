@@ -5,6 +5,7 @@ import { useActionState } from "react";
 import { logIn } from "@/app/actions";
 import { Field } from "@/components/field";
 import { FormError } from "@/components/form-error";
+import { PasswordField } from "@/components/password-field";
 
 export function LoginForm({
   children,
@@ -21,7 +22,7 @@ export function LoginForm({
   return (
     <form
       action={action}
-      className="card flex w-full max-w-md flex-col gap-5 self-start sm:self-auto sm:p-8"
+      className="flex w-full max-w-sm flex-col gap-5"
     >
       <h1>Log in</h1>
       <FormError message={state.errors.form} />
@@ -34,15 +35,14 @@ export function LoginForm({
         defaultValue={state.email}
         error={state.errors.email}
       />
-      <Field
+      <PasswordField
         name="password"
         label="Password"
-        type="password"
         autoComplete="current-password"
         required
         error={state.errors.password}
       />
-      <button disabled={pending} className="btn btn-primary">
+      <button disabled={pending} className="btn btn-primary min-h-12">
         {pending ? "Logging in…" : "Log in"}
       </button>
       {children}

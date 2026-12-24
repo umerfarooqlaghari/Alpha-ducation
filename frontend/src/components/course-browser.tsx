@@ -4,13 +4,7 @@ import { useState } from "react";
 import { categories, type Category, type Course } from "@/lib/courses";
 import { CourseCard } from "./course-card";
 
-export function CourseBrowser({
-  courses,
-  sample,
-}: {
-  courses: Course[];
-  sample?: boolean;
-}) {
+export function CourseBrowser({ courses }: { courses: Course[] }) {
   const [category, setCategory] = useState<Category | "All">("All");
 
   return (
@@ -18,7 +12,7 @@ export function CourseBrowser({
       <div
         role="group"
         aria-label="Filter by category"
-        className="flex gap-3 overflow-x-auto rounded-lg bg-brand p-4 sm:p-6"
+        className="-m-1 flex gap-2 overflow-x-auto p-1 [scrollbar-width:none]"
       >
         {(["All", ...categories] as const).map((name) => (
           <button
@@ -26,18 +20,23 @@ export function CourseBrowser({
             type="button"
             aria-pressed={category === name}
             onClick={() => setCategory(name)}
-            className="btn shrink-0 grow bg-white text-ink hover:bg-mist aria-pressed:bg-marker"
+            className="min-h-11 shrink-0 cursor-pointer rounded-full border border-[#d9c8c6] bg-white px-4 font-semibold transition-colors duration-200 hover:border-brand aria-pressed:border-plum aria-pressed:bg-plum aria-pressed:text-white"
           >
             {name}
           </button>
         ))}
       </div>
-      <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid gap-x-7 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
         {courses
           .filter((course) => category === "All" || course.category === category)
-          .map((course) => (
-            <li key={course.title}>
-              <CourseCard course={course} sample={sample} />
+          .map((course, index) => (
+            // The category in the key makes the cards settle in again after each filter.
+            <li
+              key={`${category} ${course.title}`}
+              className="animate-settle"
+              style={{ animationDelay: `${index * 45}ms` }}
+            >
+              <CourseCard course={course} />
             </li>
           ))}
       </ul>

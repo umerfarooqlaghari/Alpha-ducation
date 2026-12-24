@@ -1,10 +1,17 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { send, text } from "@/lib/send";
 
 export type CourseState = { title: string; description: string; error?: string };
-export type LectureState = { title: string; notes: string; videoUrl: string; error?: string };
+export type LectureState = {
+  title: string;
+  notes: string;
+  videoUrl: string;
+  error?: string;
+  saved?: boolean;
+};
 
 const coursePath = (courseId: string) => `/courses/${encodeURIComponent(courseId)}`;
 const lecturePath = (courseId: string, lectureId: string) =>
@@ -44,13 +51,16 @@ export async function saveLecture(
     ? await send("PUT", lecturePath(courseId, lectureId), lecture)
     : await send("POST", `${coursePath(courseId)}/lectures`, lecture);
   if (error) return { ...lecture, error };
-  redirect(coursePath(courseId));
+  if (!lectureId) redirect(coursePath(courseId));
+  // The form stays open beside the list, so only the list needs the new title.
+  refresh();
+  return { ...lecture, saved: true };
 }
 
 export async function moveLectureUp(courseId: string, lectureId: string) {
   const { error } = await send("POST", `${lecturePath(courseId, lectureId)}/move-up`);
   if (error) throw new Error(error);
-  redirect(coursePath(courseId));
+  refresh();
 }
 
 export async function deleteLecture(courseId: string, lectureId: string) {

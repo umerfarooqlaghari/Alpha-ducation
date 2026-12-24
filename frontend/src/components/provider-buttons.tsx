@@ -19,7 +19,7 @@ export async function ProviderButtons() {
       {google && (
         <a
           href="/auth/google"
-          className="btn gap-2.5 border border-[#747775] bg-white text-[#1f1f1f] hover:bg-mist"
+          className="btn gap-2.5 border border-[#747775] bg-white text-[#1f1f1f] hover:bg-[#f7f7f7]"
         >
           <svg aria-hidden viewBox="0 0 48 48" className="size-5">
             <path fill="#EA4335" d="M24 9.5c3.540 0 6.710 1.220 9.210 3.600l6.850-6.850C35.900 2.380 30.470 0 24 0 14.620 0 6.510 5.380 2.560 13.220l7.980 6.190C12.430 13.720 17.740 9.500 24 9.500z" />

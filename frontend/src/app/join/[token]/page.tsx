@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { AuthPage } from "@/components/auth-page";
 import { callApi, getUser } from "@/lib/session";
 import { continueTo } from "./actions";
 import { JoinForm } from "./join-form";
@@ -22,8 +23,8 @@ export default async function JoinPage({ params }: PageProps<"/join/[token]">) {
   const user = invite && (await getUser());
 
   return (
-    <div className="flex flex-1 justify-center bg-marker px-4 py-10 sm:items-center">
-      <div className="card flex w-full max-w-md flex-col gap-6 self-start sm:self-auto sm:p-8">
+    <AuthPage>
+      <div className="flex w-full max-w-sm flex-col gap-6">
         {!invite ? (
           <>
             <h1>This invite doesn&apos;t work</h1>
@@ -60,6 +61,6 @@ export default async function JoinPage({ params }: PageProps<"/join/[token]">) {
           </>
         )}
       </div>
-    </div>
+    </AuthPage>
   );
 }

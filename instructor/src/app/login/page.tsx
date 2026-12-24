@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { AuthPage } from "@/components/auth-page";
 import { ProviderButtons } from "@/components/provider-buttons";
 import { LoginForm } from "./login-form";
 
@@ -10,7 +11,7 @@ export default async function LoginPage({
 }: PageProps<"/login">) {
   const { error } = await searchParams;
   return (
-    <div className="flex flex-1 justify-center bg-mist px-4 py-10 sm:items-center">
+    <AuthPage>
       <LoginForm
         error={
           error === "google" || error === "apple"
@@ -22,6 +23,6 @@ export default async function LoginPage({
           <ProviderButtons />
         </Suspense>
       </LoginForm>
-    </div>
+    </AuthPage>
   );
 }

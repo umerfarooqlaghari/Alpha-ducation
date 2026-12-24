@@ -1,47 +1,28 @@
-import type { Course } from "@/lib/courses";
-import { CourseArt } from "./course-art";
+import type { Category, Course } from "@/lib/courses";
+import { type Cover, CourseCover } from "./course-cover";
 
-/** `sample` marks a card that is not a real course. */
-export function CourseCard({
-  course,
-  sample,
-}: {
-  course: Course;
-  sample?: boolean;
-}) {
+const covers: Record<Category, Cover> = {
+  "Data science": "dots",
+  Design: "tiles",
+  Business: "arches",
+  Finance: "stacks",
+  Development: "chevrons",
+  Marketing: "waves",
+};
+
+export function CourseCard({ course }: { course: Course }) {
   return (
-    <article className="relative flex h-full flex-col gap-4 rounded-lg border-2 border-line bg-white p-3">
-      {sample && (
-        <p className="absolute top-5 left-5 rounded-sm bg-white px-2 py-0.5 text-sm font-bold">
-          Sample
-        </p>
-      )}
-      <CourseArt category={course.category} />
-      <div className="flex items-center justify-between gap-3 px-1 text-sm">
-        <p className="text-muted">{course.instructor}</p>
-        <p className="rounded-sm bg-mist px-2.5 py-1 font-semibold text-brand-dark">
-          {course.category}
-        </p>
+    <article className="group flex h-full flex-col gap-3.5">
+      <CourseCover cover={covers[course.category]} className="aspect-16/10 rounded-xl" />
+      <div>
+        <h3 className="text-[1.1875rem] leading-snug font-bold tracking-tight">{course.title}</h3>
+        <p className="mt-1 text-muted">{course.instructor}</p>
       </div>
-      <h3 className="px-1 text-lg leading-snug font-bold">{course.title}</h3>
-      <p className="mt-auto flex justify-between gap-3 px-1 text-sm text-muted">
-        <span>{course.duration}</span>
-        <span>{course.lectures} lectures</span>
-      </p>
-      <div className="flex items-center justify-between gap-3 rounded-md bg-brand px-4 py-2.5 text-white">
-        <p className="text-lg font-extrabold">{course.price}</p>
-        <p className="flex items-center gap-1.5 text-sm">
-          <svg aria-hidden viewBox="0 0 20 20" className="size-4 text-marker">
-            <path
-              d="m10 1.800 2.500 5.300 5.700.8-4.100 4 1 5.800L10 14.900l-5.100 2.800 1-5.800-4.100-4 5.700-.8z"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.600"
-              strokeLinejoin="round"
-            />
-          </svg>
-          No ratings yet
+      <div className="mt-auto flex items-baseline justify-between gap-4">
+        <p className="text-[0.9375rem] text-muted">
+          {course.lectures} lectures, {course.duration}
         </p>
+        <p className="text-lg font-bold">{course.price}</p>
       </div>
     </article>
   );

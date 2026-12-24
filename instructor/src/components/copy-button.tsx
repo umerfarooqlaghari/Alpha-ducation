@@ -14,7 +14,7 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
         setCopied(true);
         setTimeout(() => setCopied(false), 2000);
       }}
-      className="btn btn-secondary px-3"
+      className="btn btn-secondary px-3.5"
     >
       <span aria-live="polite">{copied ? "Copied" : "Copy link"}</span>
     </button>

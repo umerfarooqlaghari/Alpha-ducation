@@ -43,13 +43,18 @@ export function LectureForm({
         name="notes"
         label="Notes (optional)"
         hint="Text that students read with the video, or on its own."
-        rows={10}
+        rows={9}
         maxLength={20000}
         defaultValue={state.notes}
       />
-      <button disabled={pending} className="btn btn-primary self-start">
-        {pending ? "Saving…" : lectureId ? "Save lecture" : "Add lecture"}
-      </button>
+      <div className="flex items-center gap-4">
+        <button disabled={pending} className="btn btn-primary">
+          {pending ? "Saving…" : lectureId ? "Save lecture" : "Add lecture"}
+        </button>
+        <p role="status" className="font-semibold text-[#5f4551]">
+          {state.saved && !pending && "Lecture saved"}
+        </p>
+      </div>
     </form>
   );
 }

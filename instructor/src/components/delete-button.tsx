@@ -13,7 +13,7 @@ export function DeleteButton({
       <button
         type="button"
         popoverTarget="confirm-delete"
-        className="btn border border-danger text-danger hover:bg-danger/5"
+        className="btn -ml-3 self-start px-3 text-danger hover:bg-danger/5"
       >
         {label}
       </button>
@@ -22,12 +22,12 @@ export function DeleteButton({
         popover="auto"
         role="dialog"
         aria-label={label}
-        className="card m-auto w-[calc(100%-2rem)] max-w-sm text-ink shadow-lg backdrop:bg-ink/50"
+        className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl border border-line bg-white p-6 text-ink shadow-[0_12px_32px_rgb(59_24_48/0.18)] backdrop:bg-plum/50 open:animate-settle"
       >
         <p>{question}</p>
         <div className="mt-5 flex flex-wrap gap-3">
           <form action={action}>
-            <button className="btn bg-danger text-white hover:bg-[#8c1d18]">{label}</button>
+            <button className="btn bg-danger text-white hover:bg-[#7f1813]">{label}</button>
           </form>
           <button
             type="button"
