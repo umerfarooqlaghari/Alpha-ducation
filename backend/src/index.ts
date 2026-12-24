@@ -115,11 +115,12 @@ export class DotnetBackend extends Container<Env> {
   defaultPort = 8080;
   sleepAfter = "10m";
   envVars = { ...buildContainerEnv(this.env), EmailUrl: `http://${EMAIL_HOST}/` };
-
-  static outboundByHost = {
-    [EMAIL_HOST]: (request: Request, env: Env) => sendEmails(request, env.EMAIL),
-  };
 }
+
+// Assigned here, not as a static field: a field would hide the setter that registers it.
+DotnetBackend.outboundByHost = {
+  [EMAIL_HOST]: (request: Request, env: unknown) => sendEmails(request, (env as Env).EMAIL),
+};
 
 // The container's requests to EMAIL_HOST only reach this Worker when it exports this.
 export { ContainerProxy } from "@cloudflare/containers";
