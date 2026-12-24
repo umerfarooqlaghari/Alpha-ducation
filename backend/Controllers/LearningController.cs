@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using AlphaDucation.Api.Data;
 using AlphaDucation.Api.Models;
+using AlphaDucation.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -15,9 +16,14 @@ public sealed class LearningController : ControllerBase
 {
     private readonly ApplicationDbContext _db;
 
-    public LearningController(ApplicationDbContext db)
+    private readonly Lessons _lessons;
+    private readonly IVideoService _videos;
+
+    public LearningController(ApplicationDbContext db, Lessons lessons, IVideoService videos)
     {
         _db = db;
+        _lessons = lessons;
+        _videos = videos;
     }
 
     private string UserId => User.FindFirstValue(ClaimTypes.NameIdentifier)!;
@@ -33,7 +39,7 @@ public sealed class LearningController : ControllerBase
                 c.Id,
                 c.Name,
                 InstructorName = c.Instructor.FullName,
-                Courses = c.Courses.OrderBy(course => course.Title)
+                Courses = c.Courses.Where(course => course.DeletedAtUtc == null).OrderBy(course => course.Title)
                     .Select(course => new { course.Id, course.Title, course.Description, LectureCount = course.Lectures.Count })
                     .ToList()
             })
@@ -42,20 +48,48 @@ public sealed class LearningController : ControllerBase
     [HttpGet("courses/{id:guid}")]
     public async Task<IActionResult> Course(Guid id)
     {
-        var course = await MyClasses
-            .SelectMany(c => c.Courses)
+        var course = await _lessons.ClassCourses(UserId)
             .Where(c => c.Id == id)
             .Select(c => new
             {
                 c.Id,
                 c.Title,
                 c.Description,
+                c.PriceCents,
                 InstructorName = c.Instructor.FullName,
-                Lectures = c.Lectures.OrderBy(l => l.Position).Select(l => new { l.Id, l.Title, l.Notes, l.VideoUrl }).ToList()
+                Lectures = c.Lectures.OrderBy(l => l.Position).Select(l => new { l.Id, l.Title, l.Notes, l.VideoUrl, IsHosted = l.StreamId != null }).ToList()
             })
             .FirstOrDefaultAsync();
-        return course is null ? NotFound() : Ok(course);
+        if (course is not null)
+        {
+            return Ok(course);
+        }
+
+        var bought = await _lessons.Bought(UserId).Include(r => r.Course.Instructor).AsNoTracking().FirstOrDefaultAsync(r => r.CourseId == id);
+        return bought is null ? NotFound() : Ok(new
+        {
+            Id = id,
+            bought.Title,
+            bought.Description,
+            bought.PriceCents,
+            InstructorName = bought.Course.Instructor.FullName,
+            Lectures = bought.ReadLectures().Select(l => new { l.Id, l.Title, l.Notes, l.VideoUrl, IsHosted = l.StreamId != null })
+        });
     }
+
+    [HttpGet("bought")]
+    public async Task<IActionResult> Bought() =>
+        Ok(await _lessons.Bought(UserId)
+            .OrderBy(r => r.Title)
+            .Select(r => new { Id = r.CourseId, r.Title, r.Description, r.LectureCount, InstructorName = r.Course.Instructor.FullName })
+            .ToListAsync());
+
+    /// <summary>A player for this student. The address stops working after some hours, so sharing it helps nobody for long.</summary>
+    [HttpGet("courses/{id:guid}/lectures/{lectureId:guid}/player")]
+    public async Task<IActionResult> Player(Guid id, Guid lectureId) =>
+        await _lessons.FindAsync(UserId, id, lectureId) is { StreamId: { } video }
+            ? Ok(new { url = await _videos.PlayerAsync(video) })
+            : NotFound();
 
     [AllowAnonymous]
     [HttpGet("invites/{token}")]

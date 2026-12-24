@@ -19,6 +19,11 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     public DbSet<Classroom> Classes => Set<Classroom>();
     public DbSet<ClassInvite> ClassInvites => Set<ClassInvite>();
 
+    public DbSet<Purchase> Purchases => Set<Purchase>();
+    public DbSet<StickyNote> StickyNotes => Set<StickyNote>();
+    public DbSet<Quiz> Quizzes => Set<Quiz>();
+    public DbSet<DailyUse> DailyUses => Set<DailyUse>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
@@ -58,6 +63,30 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             entity.HasIndex(i => new { i.ClassroomId, i.Email }).IsUnique();
             entity.HasIndex(i => new { i.ClassroomId, i.StudentId }).IsUnique();
         });
+
+        builder.Entity<Purchase>(entity =>
+        {
+            // A record of money must not disappear with an account or a course.
+            entity.HasOne(p => p.User).WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne(p => p.Course).WithMany().HasForeignKey(p => p.CourseId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(p => p.CheckoutSessionId).IsUnique();
+            entity.HasIndex(p => p.PaymentIntentId);
+            // Nobody can own the same course twice, even when two payments arrive at once.
+            entity.HasIndex(p => new { p.UserId, p.CourseId }).IsUnique().HasFilter("\"Status\" = 'Paid'");
+        });
+
+        builder.Entity<StickyNote>(entity =>
+        {
+            entity.HasOne(n => n.User).WithMany().HasForeignKey(n => n.UserId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasIndex(n => new { n.UserId, n.CourseId, n.LectureId });
+        });
+
+        builder.Entity<Quiz>(entity =>
+        {
+            entity.HasOne(q => q.User).WithMany().HasForeignKey(q => q.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<DailyUse>().HasKey(u => new { u.Key, u.Day });
 
         // Fixed values, so that later migrations don't see this row as changed.
         builder.Entity<IdentityRole>().HasData(new IdentityRole

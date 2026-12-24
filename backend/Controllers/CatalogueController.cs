@@ -1,4 +1,3 @@
-using System.Text.Json;
 using AlphaDucation.Api.Data;
 using AlphaDucation.Api.Models;
 using AlphaDucation.Api.Services;
@@ -44,18 +43,16 @@ public sealed class CatalogueController : ControllerBase
     {
         await cache.RemoveAsync(ListKey);
         await cache.RemoveAsync(CourseKey(release.CourseId));
-        foreach (var lecture in Read(release.Lectures))
+        foreach (var lecture in release.ReadLectures())
         {
             await cache.RemoveAsync(LectureKey(release.CourseId, lecture.Id));
         }
     }
 
-    private static List<ReleasedLecture> Read(string lectures) => JsonSerializer.Deserialize<List<ReleasedLecture>>(lectures)!;
-
     private IQueryable<Course> OpenCourses => _db.Courses.Where(c => c.LibraryVersion != null);
 
     private Task<CourseRelease?> Release(Guid id) =>
-        _db.CourseReleases.AsNoTracking().Include(r => r.Course.Instructor).FirstOrDefaultAsync(r => r.CourseId == id);
+        _db.CourseReleases.AsNoTracking().Include(r => r.Course.Instructor).FirstOrDefaultAsync(r => r.CourseId == id && r.Course.DeletedAtUtc == null);
 
     [HttpGet]
     public Task<IActionResult> List() => Cached(ListKey, async () =>
@@ -64,6 +61,7 @@ public sealed class CatalogueController : ControllerBase
             .Select(c => new CourseSummary(c.Id, c.Title, c.Description, c.Category, c.Provider, c.Lectures.Count, 0))
             .ToListAsync();
         courses.AddRange(await _db.CourseReleases
+            .Where(r => r.Course.DeletedAtUtc == null)
             .Select(r => new CourseSummary(r.CourseId, r.Title, r.Description, r.Category, r.Course.Instructor.FullName, r.LectureCount, r.PriceCents))
             .ToListAsync());
         courses.Sort((a, b) => string.Compare(a.Title, b.Title, StringComparison.OrdinalIgnoreCase));
@@ -83,7 +81,7 @@ public sealed class CatalogueController : ControllerBase
         ?? (await Release(id) is { } r
             ? new CourseDetail(
                 id, r.Title, r.Description, r.Category, r.Course.Instructor.FullName, null, null, r.PriceCents,
-                Read(r.Lectures).Select(l => new LectureSummary(l.Id, l.Title, l.Notes != "", l.VideoUrl != null)).ToList())
+                r.ReadLectures().Select(l => new LectureSummary(l.Id, l.Title, l.Notes != "", l.HasVideo)).ToList())
             : null));
 
     [HttpGet("{id:guid}/lectures/{lectureId:guid}")]
@@ -94,7 +92,7 @@ public sealed class CatalogueController : ControllerBase
             .Where(l => l.Id == lectureId)
             .Select(l => new LectureDetail(l.Id, l.Title, l.Notes, l.VideoUrl, false, false))
             .FirstOrDefaultAsync()
-        ?? (await Release(id) is { } r && Read(r.Lectures).Find(l => l.Id == lectureId) is { } lecture
+        ?? (await Release(id) is { } r && r.ReadLectures().Find(l => l.Id == lectureId) is { } lecture
             ? r.PriceCents > 0
                 ? new LectureDetail(lecture.Id, lecture.Title, "", null, PlainText: true, Locked: true)
                 : new LectureDetail(lecture.Id, lecture.Title, lecture.Notes, lecture.VideoUrl, PlainText: true, Locked: false)

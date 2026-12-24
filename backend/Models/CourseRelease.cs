@@ -1,5 +1,7 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace AlphaDucation.Api.Models;
 
@@ -31,7 +33,13 @@ public class CourseRelease
     [Column(TypeName = "jsonb")]
     public string Lectures { get; set; } = "[]";
 
+    public List<ReleasedLecture> ReadLectures() => JsonSerializer.Deserialize<List<ReleasedLecture>>(Lectures)!;
+
     public DateTime ApprovedAtUtc { get; set; } = DateTime.UtcNow;
 }
 
-public sealed record ReleasedLecture(Guid Id, string Title, string Notes, string? VideoUrl);
+public sealed record ReleasedLecture(Guid Id, string Title, string Notes, string? VideoUrl, string? StreamId = null)
+{
+    [JsonIgnore]
+    public bool HasVideo => VideoUrl is not null || StreamId is not null;
+}
