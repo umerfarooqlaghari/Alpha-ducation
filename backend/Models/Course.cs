@@ -51,6 +51,9 @@ public class Course
     [MaxLength(16)]
     public string? LibraryVersion { get; set; }
 
+    /// <summary>The instructor deleted it, but someone bought it, so it stays for them. Nobody else sees it.</summary>
+    public DateTime? DeletedAtUtc { get; set; }
+
     public DateTime CreatedAtUtc { get; set; } = DateTime.UtcNow;
 
     public List<Lecture> Lectures { get; set; } = [];
