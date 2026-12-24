@@ -196,13 +196,28 @@ namespace AlphaDucation.Api.Migrations
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)");
 
+                    b.Property<int>("PriceCents")
+                        .HasColumnType("integer");
+
                     b.Property<string>("Provider")
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");
 
+                    b.Property<string>("Review")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("ReviewNote")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
                     b.Property<string>("SourceUrl")
                         .HasMaxLength(500)
                         .HasColumnType("character varying(500)");
+
+                    b.Property<DateTime?>("SubmittedAtUtc")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("Title")
                         .IsRequired()
@@ -214,6 +229,44 @@ namespace AlphaDucation.Api.Migrations
                     b.HasIndex("InstructorId");
 
                     b.ToTable("Courses");
+                });
+
+            modelBuilder.Entity("AlphaDucation.Api.Models.CourseRelease", b =>
+                {
+                    b.Property<Guid>("CourseId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("ApprovedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<int>("LectureCount")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Lectures")
+                        .IsRequired()
+                        .HasColumnType("jsonb");
+
+                    b.Property<int>("PriceCents")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Title")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.HasKey("CourseId");
+
+                    b.ToTable("CourseReleases");
                 });
 
             modelBuilder.Entity("AlphaDucation.Api.Models.InstructorProfile", b =>
@@ -239,6 +292,13 @@ namespace AlphaDucation.Api.Migrations
                         .IsRequired()
                         .HasMaxLength(120)
                         .HasColumnType("character varying(120)");
+
+                    b.Property<DateTime?>("TermsAcceptedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("TermsVersion")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.HasKey("UserId");
 
@@ -473,6 +533,17 @@ namespace AlphaDucation.Api.Migrations
                     b.Navigation("Instructor");
                 });
 
+            modelBuilder.Entity("AlphaDucation.Api.Models.CourseRelease", b =>
+                {
+                    b.HasOne("AlphaDucation.Api.Models.Course", "Course")
+                        .WithOne("Release")
+                        .HasForeignKey("AlphaDucation.Api.Models.CourseRelease", "CourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Course");
+                });
+
             modelBuilder.Entity("AlphaDucation.Api.Models.InstructorProfile", b =>
                 {
                     b.HasOne("AlphaDucation.Api.Models.ApplicationUser", "User")
@@ -567,6 +638,8 @@ namespace AlphaDucation.Api.Migrations
             modelBuilder.Entity("AlphaDucation.Api.Models.Course", b =>
                 {
                     b.Navigation("Lectures");
+
+                    b.Navigation("Release");
                 });
 #pragma warning restore 612, 618
         }

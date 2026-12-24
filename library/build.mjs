@@ -120,6 +120,12 @@ function rewrite({ source, dir, title, images }) {
         let href = source.link?.(String(properties.href)) ?? String(properties.href);
         if (!/^(https?:|mailto:)/.test(href)) {
           const file = source.files ? resolve(href) : "";
+          // A link that is already broken in the original becomes plain text.
+          if (source.files && !source.files.has(file) && ![...source.files].some((f) => f.startsWith(`${file.replace(/\/$/, "")}/`))) {
+            node.tagName = "span";
+            node.properties = {};
+            return;
+          }
           href = source.repo ? `https://github.com/${source.repo}/blob/${source.commit}/${encodeURI(file)}` : "";
         }
         properties.href = href;

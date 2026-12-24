@@ -18,6 +18,21 @@ public class InstructorProfile
     [MaxLength(2000)]
     public string Bio { get; set; } = string.Empty;
 
+    /// <summary>The version of <see cref="InstructorTerms"/> they accepted last. Null for people who taught before there were any.</summary>
+    [MaxLength(20)]
+    public string? TermsVersion { get; set; }
+    public DateTime? TermsAcceptedAtUtc { get; set; }
+
+    /// <summary>Notes that they accept the terms, when the version they were shown is the current one.</summary>
+    public bool AcceptTerms(string? version)
+    {
+        if (TermsVersion != InstructorTerms.Version && version == InstructorTerms.Version)
+        {
+            (TermsVersion, TermsAcceptedAtUtc) = (version, DateTime.UtcNow);
+        }
+        return TermsVersion == InstructorTerms.Version;
+    }
+
     /// <summary>Counts invite emails for the daily limit. The count belongs to the day in <see cref="EmailsSentOn"/>.</summary>
     public int EmailsSent { get; set; }
     public DateOnly? EmailsSentOn { get; set; }

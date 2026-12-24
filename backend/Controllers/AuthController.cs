@@ -17,19 +17,22 @@ public sealed class AuthController : ControllerBase
     private readonly ITokenService _tokenService;
     private readonly IGoogleSignInService _google;
     private readonly IAppleSignInService _apple;
+    private readonly IConfiguration _configuration;
 
     public AuthController(
         UserManager<ApplicationUser> userManager,
         SignInManager<ApplicationUser> signInManager,
         ITokenService tokenService,
         IGoogleSignInService google,
-        IAppleSignInService apple)
+        IAppleSignInService apple,
+        IConfiguration configuration)
     {
         _userManager = userManager;
         _signInManager = signInManager;
         _tokenService = tokenService;
         _google = google;
         _apple = apple;
+        _configuration = configuration;
     }
 
     public sealed record RegisterRequest([Required] string Email, [Required] string Password, [Required] string FullName);
@@ -202,6 +205,6 @@ public sealed class AuthController : ControllerBase
         }
 
         var roles = await _userManager.GetRolesAsync(user);
-        return Ok(new { user.Id, user.Email, user.FullName, roles });
+        return Ok(new { user.Id, user.Email, user.FullName, roles, isReviewer = Reviewers.Includes(user, _configuration) });
     }
 }

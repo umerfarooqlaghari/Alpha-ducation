@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using AlphaDucation.Api.Models;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Npgsql;
@@ -42,7 +43,7 @@ public abstract class ApiTest : IAsyncLifetime
     {
         var client = app.CreateClient();
         await Register(client, email);
-        await UseToken(client, await client.PutAsJsonAsync("/api/instructor/profile", new { headline = "Teacher", bio = "Bio" }));
+        await UseToken(client, await client.PutAsJsonAsync("/api/instructor/profile", new { headline = "Teacher", bio = "Bio", acceptedTerms = InstructorTerms.Version }));
         return client;
     }
 

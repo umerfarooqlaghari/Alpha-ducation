@@ -14,6 +14,7 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
     public DbSet<InstructorProfile> InstructorProfiles => Set<InstructorProfile>();
     public DbSet<Course> Courses => Set<Course>();
+    public DbSet<CourseRelease> CourseReleases => Set<CourseRelease>();
     public DbSet<Lecture> Lectures => Set<Lecture>();
     public DbSet<Classroom> Classes => Set<Classroom>();
     public DbSet<ClassInvite> ClassInvites => Set<ClassInvite>();
@@ -38,6 +39,11 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             .WithMany()
             .HasForeignKey(c => c.InstructorId)
             .OnDelete(DeleteBehavior.Restrict);
+
+        builder.Entity<CourseRelease>()
+            .HasOne(r => r.Course)
+            .WithOne(c => c.Release)
+            .HasForeignKey<CourseRelease>(r => r.CourseId);
 
         builder.Entity<Classroom>(entity =>
         {

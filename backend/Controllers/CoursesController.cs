@@ -2,6 +2,7 @@ using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
 using AlphaDucation.Api.Data;
 using AlphaDucation.Api.Models;
+using AlphaDucation.Api.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -15,13 +16,27 @@ namespace AlphaDucation.Api.Controllers;
 public sealed class CoursesController : ControllerBase
 {
     private readonly ApplicationDbContext _db;
+    private readonly ICacheService _cache;
 
-    public CoursesController(ApplicationDbContext db)
+    public CoursesController(ApplicationDbContext db, ICacheService cache)
     {
         _db = db;
+        _cache = cache;
     }
 
-    public sealed record CourseRequest([Required, MaxLength(150)] string Title, [Required, MaxLength(2000)] string Description);
+    /// <summary>The categories that students can filter by.</summary>
+    private static readonly string[] Categories = ["Design", "Development", "Data science", "Business", "Finance", "Marketing"];
+
+    private const int LowestPriceCents = 500;
+    private const int HighestPriceCents = 50_000;
+
+    public sealed record CourseRequest(
+        [Required, MaxLength(150)] string Title,
+        [Required, MaxLength(2000)] string Description,
+        string? Category,
+        int? PriceCents);
+
+    public sealed record SubmitRequest(string? AcceptedTerms);
 
     /// <summary>The video must be an https link, because students open it.</summary>
     public sealed record LectureRequest(
@@ -39,7 +54,7 @@ public sealed class CoursesController : ControllerBase
     public async Task<IActionResult> List() =>
         Ok(await MyCourses
             .OrderByDescending(c => c.CreatedAtUtc)
-            .Select(c => new { c.Id, c.Title, c.Description, LectureCount = c.Lectures.Count })
+            .Select(c => new { c.Id, c.Title, c.Description, LectureCount = c.Lectures.Count, c.PriceCents, c.Review, IsPublic = c.Release != null })
             .ToListAsync());
 
     [HttpGet("{id:guid}")]
@@ -52,6 +67,11 @@ public sealed class CoursesController : ControllerBase
                 c.Id,
                 c.Title,
                 c.Description,
+                c.Category,
+                c.PriceCents,
+                c.Review,
+                c.ReviewNote,
+                IsPublic = c.Release != null,
                 Lectures = c.Lectures.OrderBy(l => l.Position).Select(l => new { l.Id, l.Title, l.Notes, l.VideoUrl }).ToList()
             })
             .FirstOrDefaultAsync();
@@ -61,7 +81,13 @@ public sealed class CoursesController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CourseRequest request)
     {
-        var course = new Course { InstructorId = UserId, Title = request.Title.Trim(), Description = request.Description.Trim() };
+        if (FindProblem(request) is { } problem)
+        {
+            return Refuse(problem);
+        }
+
+        var course = new Course { InstructorId = UserId };
+        Fill(course, request);
         _db.Courses.Add(course);
         await _db.SaveChangesAsync();
         return Ok(new { course.Id });
@@ -76,22 +102,94 @@ public sealed class CoursesController : ControllerBase
             return NotFound();
         }
 
-        course.Title = request.Title.Trim();
-        course.Description = request.Description.Trim();
+        if (FindProblem(request) is { } problem)
+        {
+            return Refuse(problem);
+        }
+        if (!StartChange(course))
+        {
+            return Refuse(InReview);
+        }
+        Fill(course, request);
         await _db.SaveChangesAsync();
         return NoContent();
     }
 
     [HttpDelete("{id:guid}")]
-    public async Task<IActionResult> Delete(Guid id) =>
-        await MyCourses.Where(c => c.Id == id).ExecuteDeleteAsync() == 0 ? NotFound() : NoContent();
+    public async Task<IActionResult> Delete(Guid id)
+    {
+        var course = await MyCourses.Include(c => c.Release).FirstOrDefaultAsync(c => c.Id == id);
+        if (course is null)
+        {
+            return NotFound();
+        }
+
+        var release = course.Release;
+        _db.Courses.Remove(course);
+        await _db.SaveChangesAsync();
+        if (release is not null)
+        {
+            await CatalogueController.ForgetAsync(_cache, release);
+        }
+        return NoContent();
+    }
+
+    /// <summary>Asks for a review. The course then can't change until a reviewer answers, or the instructor takes it back.</summary>
+    [HttpPost("{id:guid}/submit")]
+    public async Task<IActionResult> Submit(Guid id, [FromBody] SubmitRequest request)
+    {
+        var course = await MyCourses.Include(c => c.Lectures).FirstOrDefaultAsync(c => c.Id == id);
+        if (course is null)
+        {
+            return NotFound();
+        }
+        if (course.Review is ReviewStatus.InReview or ReviewStatus.Approved)
+        {
+            return NoContent();
+        }
+
+        var profile = (await _db.InstructorProfiles.FindAsync(UserId))!;
+        if (!profile.AcceptTerms(request.AcceptedTerms))
+        {
+            return Refuse("Accept the instructor terms first.");
+        }
+        if (course.Category is null)
+        {
+            return Refuse("Pick a category in the course details first.");
+        }
+        if (course.Lectures.Count == 0 || course.Lectures.Any(l => l.Notes == "" && l.VideoUrl is null))
+        {
+            return Refuse("Every lecture needs a video or notes, and the course needs at least one lecture.");
+        }
+
+        course.Review = ReviewStatus.InReview;
+        course.ReviewNote = null;
+        course.SubmittedAtUtc = DateTime.UtcNow;
+        await _db.SaveChangesAsync();
+        return NoContent();
+    }
+
+    /// <summary>Takes a course back from review, so that it can change again.</summary>
+    [HttpPost("{id:guid}/withdraw")]
+    public async Task<IActionResult> Withdraw(Guid id)
+    {
+        await MyCourses
+            .Where(c => c.Id == id && c.Review == ReviewStatus.InReview)
+            .ExecuteUpdateAsync(set => set.SetProperty(c => c.Review, ReviewStatus.Draft));
+        return await MyCourses.AnyAsync(c => c.Id == id) ? NoContent() : NotFound();
+    }
 
     [HttpPost("{id:guid}/lectures")]
     public async Task<IActionResult> AddLecture(Guid id, [FromBody] LectureRequest request)
     {
-        if (!await MyCourses.AnyAsync(c => c.Id == id))
+        var course = await MyCourses.FirstOrDefaultAsync(c => c.Id == id);
+        if (course is null)
         {
             return NotFound();
+        }
+        if (!StartChange(course))
+        {
+            return Refuse(InReview);
         }
 
         var lecture = new Lecture
@@ -114,6 +212,10 @@ public sealed class CoursesController : ControllerBase
             return NotFound();
         }
 
+        if (!StartChange(await MyCourses.FirstAsync(c => c.Id == id)))
+        {
+            return Refuse(InReview);
+        }
         Fill(lecture, request);
         await _db.SaveChangesAsync();
         return NoContent();
@@ -132,6 +234,10 @@ public sealed class CoursesController : ControllerBase
 
         if (index > 0)
         {
+            if (!StartChange(await MyCourses.FirstAsync(c => c.Id == id)))
+            {
+                return Refuse(InReview);
+            }
             var (previous, lecture) = (lectures[index - 1], lectures[index]);
             (previous.Position, lecture.Position) = (lecture.Position, previous.Position);
             await _db.SaveChangesAsync();
@@ -148,9 +254,44 @@ public sealed class CoursesController : ControllerBase
             return NotFound();
         }
 
+        if (!StartChange(await MyCourses.FirstAsync(c => c.Id == id)))
+        {
+            return Refuse(InReview);
+        }
         _db.Lectures.Remove(lecture);
         await _db.SaveChangesAsync();
         return NoContent();
+    }
+
+    private const string InReview = "This course is in review. Take it back from review to change it.";
+
+    private BadRequestObjectResult Refuse(string message) => BadRequest(new { errors = new[] { message } });
+
+    private static string? FindProblem(CourseRequest request) =>
+        request.Category is not null && !Categories.Contains(request.Category) ? "Pick a category from the list."
+        : request.PriceCents is null or 0 or (>= LowestPriceCents and <= HighestPriceCents) ? null
+        : "The price must be between $5 and $500, or 0 for a free course.";
+
+    /// <summary>False while the course is in review. An approved course goes back to draft, and the public keeps the approved copy.</summary>
+    private static bool StartChange(Course course)
+    {
+        if (course.Review == ReviewStatus.InReview)
+        {
+            return false;
+        }
+        if (course.Review == ReviewStatus.Approved)
+        {
+            course.Review = ReviewStatus.Draft;
+        }
+        return true;
+    }
+
+    private static void Fill(Course course, CourseRequest request)
+    {
+        course.Title = request.Title.Trim();
+        course.Description = request.Description.Trim();
+        course.Category = request.Category ?? course.Category;
+        course.PriceCents = request.PriceCents ?? course.PriceCents;
     }
 
     private static void Fill(Lecture lecture, LectureRequest request)

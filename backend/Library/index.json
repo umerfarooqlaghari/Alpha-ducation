@@ -2,12 +2,12 @@
   {
     "id": "0e7ac6bd-7a55-8cc7-898a-a8c241f86b76",
     "file": "learn-design.json",
-    "version": "ec52b45284f1a593"
+    "version": "a0d8b0ba31ceaaca"
   },
   {
     "id": "c3b0874e-e626-831a-84d4-8dca38d55a1b",
     "file": "learn-accessibility.json",
-    "version": "d68f4f5ba2552ca5"
+    "version": "41b36fd4a209ee4a"
   },
   {
     "id": "f8c5d406-8dce-84e0-8f1c-e4ac313a9f51",
@@ -82,7 +82,7 @@
   {
     "id": "8c7dc18f-3a70-8a64-845d-159bbcc5ff95",
     "file": "learn-html.json",
-    "version": "a4911683eb5cf825"
+    "version": "da420a3f119c3dac"
   },
   {
     "id": "e345ef6d-bd53-8fea-8c97-b18834a97702",
@@ -107,7 +107,7 @@
   {
     "id": "752af7eb-75de-8da2-8228-cc136f2b7b17",
     "file": "learn-pwa.json",
-    "version": "437755df6d24dc41"
+    "version": "f06e9224e4033bc3"
   },
   {
     "id": "16b67f4f-4731-8c31-8aae-e1c3e50134fa",
@@ -117,7 +117,7 @@
   {
     "id": "aaccd23b-acfc-880d-86ad-fc77589445b9",
     "file": "learn-images.json",
-    "version": "a539145c8a7368eb"
+    "version": "b7140a0e5a6536e6"
   },
   {
     "id": "8a4b76b7-f891-809e-819f-e12d417f0082",
@@ -137,7 +137,7 @@
   {
     "id": "4597a278-5cdb-817e-8fb9-47c8c329dcf5",
     "file": "mastering-github-copilot.json",
-    "version": "5cb15ddb648360df"
+    "version": "91af32dcdd59424c"
   },
   {
     "id": "678d3ad9-1d87-8a46-8d47-47a24d16bc7a",
@@ -147,7 +147,7 @@
   {
     "id": "4c861f9b-8407-8765-8a44-f22d3c617f30",
     "file": "xr-development-for-beginners.json",
-    "version": "f5f030c12bb0c07b"
+    "version": "0daff7970167950e"
   },
   {
     "id": "07b2fbb7-07fd-8bbd-8967-e126f2aae598",
@@ -167,7 +167,7 @@
   {
     "id": "829fd453-04a1-8c14-8922-1bde8bf2e857",
     "file": "comprehensive-rust.json",
-    "version": "00d4306825e02e14"
+    "version": "dea3cfa31dce9029"
   },
   {
     "id": "9627543a-9f89-85ca-8d4c-7efc698b8eb3",
@@ -192,7 +192,7 @@
   {
     "id": "d1606bc9-1bad-82da-86ec-99ab76a25c52",
     "file": "data-science-for-beginners.json",
-    "version": "70bc34dca30a4418"
+    "version": "a878958bc8f0e31c"
   },
   {
     "id": "9747d627-434f-8c8e-83c4-219982b75a91",
