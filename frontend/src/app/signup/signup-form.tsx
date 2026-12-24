@@ -7,7 +7,7 @@ import { Certificate } from "@/components/certificate";
 import { Field } from "@/components/field";
 import { FormError } from "@/components/form-error";
 
-export function SignupForm() {
+export function SignupForm({ children }: { children: React.ReactNode }) {
   const [state, action, pending] = useActionState(signUp, {
     errors: {},
     email: "",
@@ -52,6 +52,7 @@ export function SignupForm() {
           <button disabled={pending} className="btn btn-primary">
             {pending ? "Signing up…" : "Sign up"}
           </button>
+          {children}
           <p className="text-muted">
             Already have an account?{" "}
             <Link href="/login" className="link">
