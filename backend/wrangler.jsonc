@@ -6,6 +6,8 @@
   "compatibility_flags": ["nodejs_compat"],
   // Variables are managed in the Cloudflare dashboard; without this, each deploy deletes them.
   "keep_vars": true,
+  // Keeps the API's logs, which say why a Google or Apple sign-in was refused.
+  "observability": { "enabled": true },
   "containers": [
     {
       "class_name": "DotnetBackend",

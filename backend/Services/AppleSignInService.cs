@@ -53,7 +53,7 @@ public sealed class AppleSignInService : IAppleSignInService
             return null;
         }
 
-        var profile = ExternalProfile.FromTokenResponse(body, Issuer, _options.ClientId, nonce);
+        var profile = ExternalProfile.FromTokenResponse(body, [Issuer], _options.ClientId, nonce);
         if (profile is null)
         {
             _logger.LogWarning("An Apple ID token failed its checks.");

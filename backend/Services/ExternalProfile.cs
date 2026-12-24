@@ -10,14 +10,14 @@ public sealed record ExternalProfile(string Subject, string Email, string? Name)
     /// Reads the ID token in a token endpoint's answer. Returns null when a check fails. The signature needs no
     /// check because the token comes straight from the provider over HTTPS (OpenID Connect Core, 3.1.3.7).
     /// </summary>
-    public static ExternalProfile? FromTokenResponse(JsonElement body, string issuer, string clientId, string nonce)
+    public static ExternalProfile? FromTokenResponse(JsonElement body, string[] issuers, string clientId, string nonce)
     {
         var token = new JwtSecurityTokenHandler().ReadJwtToken(body.GetProperty("id_token").GetString());
         string? Claim(string type) => token.Claims.FirstOrDefault(claim => claim.Type == type)?.Value;
 
         var email = Claim("email");
         return token.Audiences.Contains(clientId)
-            && token.Issuer == issuer
+            && issuers.Contains(token.Issuer)
             && token.ValidTo >= DateTime.UtcNow
             && Claim("nonce") == nonce
             && string.Equals(Claim("email_verified"), "true", StringComparison.OrdinalIgnoreCase)
