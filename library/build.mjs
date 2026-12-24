@@ -278,7 +278,10 @@ const formats = {
       const page = read(`src/${file}`).replace(/<!--[\s\S]*?-->/g, "").replace(/^---\n[\s\S]*?\n---\n/, "")
         .replace(/\{\{#include ([^}:]+)(?::([^}]*))?\}\}/g, (_, target, part2) => include(path.posix.join("src", path.posix.dirname(file), target.trim()), part2))
         .replace(/\{\{[%#][^}]*\}\}/g, "")
-        .replace(/^```(\w+)[^\n]*/gm, "```$1");
+        .replace(/^```(\w+)[^\n]*/gm, "```$1")
+        // The original site hides code lines that start with "# ".
+        .replace(/^```rust\n[\s\S]*?^```$/gm, (code) => code.replace(/^#( .*)?\n/gm, ""))
+        .replace(/<details>(?!\s*<summary>)/g, "<details>\n<summary>More about this</summary>\n");
       if (!indent) lessons.push({ file: `src/${file}`, title: `${part.replace(/^(\w+ \d): /, "$1, ")}: ${name.replace(/`/g, "")}`, text: page });
       else {
         // The pages of one section are slides, so they make one lesson together.
@@ -375,7 +378,7 @@ for (const course of courses) {
     lessons = course.lessons.map(([name, link]) => ({
       key: link,
       title: name,
-      notes: `<p>This lesson is a chapter of “${escape(title)}” on ${escape(provider)}’s own site. It opens in a new tab.</p><p><a href="${escape(link)}" target="_blank" rel="noopener noreferrer">Open the lesson: ${escape(name)}</a></p>`,
+      notes: `<p>You read this lesson on the original site of “${escape(title)}”. It opens in a new tab.</p><p><a class="btn btn-primary" href="${escape(link)}" target="_blank" rel="noopener noreferrer">Open the lesson</a></p>`,
     }));
   } else {
     const root = path.join(clones, course.repo.replace("/", "_"));

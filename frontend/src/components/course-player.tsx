@@ -61,7 +61,7 @@ export function CoursePlayer({
           <p className="rounded-xl bg-peach p-6">Your instructor hasn&apos;t added any lectures yet.</p>
         </div>
       ) : (
-        <div className="grid flex-1 lg:grid-cols-[minmax(0,1fr)_21rem]">
+        <div className="grid flex-1 grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_21rem]">
           <div>
             <Video key={lecture.id} title={lecture.title} videoUrl={videoUrl} cover={cover} />
             <div className="flex flex-col gap-7 px-4 py-8 sm:px-8 lg:px-12">

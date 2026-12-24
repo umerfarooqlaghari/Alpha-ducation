@@ -157,7 +157,7 @@
       @apply scroll-mt-6;
     }
 
-    a {
+    a:not(.btn) {
       @apply font-medium text-brand underline underline-offset-2 hover:text-brand-dark;
     }
 
@@ -202,6 +202,11 @@
       @apply mt-3;
     }
 
+    :is(.note, details, blockquote) > :is(h2, h3, h4):first-child,
+    summary + :is(h2, h3, h4) {
+      @apply mt-0;
+    }
+
     summary {
       @apply cursor-pointer font-semibold;
     }
@@ -242,8 +247,8 @@
       @apply bg-transparent p-0 text-[1em] wrap-normal;
     }
 
-    math[display="block"] {
-      @apply overflow-x-auto py-1;
+    .katex {
+      @apply inline-block max-w-full overflow-x-auto overflow-y-hidden py-1 align-middle;
     }
 
     .hljs-comment,

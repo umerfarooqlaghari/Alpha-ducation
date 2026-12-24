@@ -6,6 +6,8 @@ export interface Env {
   DOTNET_BACKEND: DurableObjectNamespace<DotnetBackend>;
   /** Holds the library's pictures. */
   COURSE_FILES: R2Bucket;
+  /** Shrinks large pictures. */
+  IMAGES: ImagesBinding;
 
   // ASP.NET Core runtime & database
   ASPNETCORE_ENVIRONMENT?: string;
@@ -119,7 +121,7 @@ export class DotnetBackend extends Container<Env> {
 
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
-    if (new URL(request.url).hostname === "cdn.edlumio.com") return serveImage(request, env.COURSE_FILES, ctx);
+    if (new URL(request.url).hostname === "cdn.edlumio.com") return serveImage(request, env, ctx);
 
     // Routes requests to the container instance; switch to getRandom(env.DOTNET_BACKEND, 3)
     // when scaling statelessly across multiple container instances.
