@@ -1,29 +1,30 @@
 import Link from "next/link";
-import { Swash } from "@/components/swash";
+import { CourseCover } from "@/components/course-cover";
 
 export default function Home() {
   return (
-    <section className="flex flex-1 items-center bg-marker">
-      <div className="page flex flex-col items-start gap-7 lg:py-20">
-        <h1 className="max-w-3xl text-4xl leading-tight sm:text-6xl sm:leading-tight">
-          Teach what you know on <Swash>Alpha Education</Swash>
+    <section className="grid flex-1 bg-[#fff1e8] lg:grid-cols-[1.15fr_1fr]">
+      <div className="flex flex-col items-start justify-center gap-6 px-4 py-14 sm:px-10 lg:py-24 lg:pl-[max(2.5rem,calc(50vw-37.500rem))]">
+        <h1 className="max-w-2xl text-[2.375rem] leading-[1.06] tracking-[-0.035em] sm:text-6xl">
+          Teach what you know on Alpha Education
         </h1>
-        <p className="max-w-xl text-lg">
+        <p className="max-w-lg text-lg text-[#5f4551]">
           Build courses from your lectures, make a class, and invite your
           students by email.
         </p>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
-          <Link href="/signup" className="btn h-12 bg-ink px-7 text-lg text-white hover:bg-brand-dark">
+          <Link href="/signup" className="btn btn-primary min-h-13 px-7 text-lg">
             Start teaching
           </Link>
           <p>
             Already learning with us?{" "}
-            <Link href="/login" className="font-semibold underline underline-offset-2">
+            <Link href="/login" className="link">
               Log in with your student account
             </Link>
           </p>
         </div>
       </div>
+      <CourseCover cover="arches" className="min-h-64" />
     </section>
   );
 }

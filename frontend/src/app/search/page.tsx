@@ -26,7 +26,9 @@ async function Results({
         {query ? `No courses found for “${query}”` : "Search courses"}
       </h1>
       <p className="text-muted">The first courses haven&apos;t been published yet.</p>
-      <SearchForm key={query} defaultValue={query} />
+      <div className="max-w-md">
+        <SearchForm key={query} defaultValue={query} />
+      </div>
     </>
   );
 }

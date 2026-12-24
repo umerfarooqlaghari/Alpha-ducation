@@ -9,7 +9,7 @@ export function NewClassForm() {
   const [state, action, pending] = useActionState(createClass, { name: "" });
 
   return (
-    <form action={action} className="flex w-full flex-col gap-5">
+    <form action={action} className="flex w-full max-w-2xl flex-col gap-5">
       <FormError message={state.error} />
       <Field
         name="name"

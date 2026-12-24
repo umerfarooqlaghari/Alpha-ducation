@@ -17,8 +17,6 @@ export default async function ProfilePage() {
   }
 
   return (
-    <div className="page flex justify-center">
-      <ProfileForm isNew={!user.isInstructor} fullName={user.fullName} profile={profile} />
-    </div>
+    <ProfileForm isNew={!user.isInstructor} fullName={user.fullName} profile={profile} />
   );
 }

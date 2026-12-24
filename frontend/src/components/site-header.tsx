@@ -1,36 +1,30 @@
-import Image from "next/image";
 import Link from "next/link";
 import { Suspense } from "react";
 import { logOut } from "@/app/actions";
-import icon from "@/app/icon.svg";
 import { getUser } from "@/lib/session";
 import { INSTRUCTOR_SITE } from "@/lib/sites";
-
-const links = [
-  { href: "/", label: "Home" },
-  { href: "/#courses", label: "Courses" },
-  { href: INSTRUCTOR_SITE, label: "Teach" },
-];
+import { Logo } from "./logo";
+import { NavLink } from "./nav-link";
+import { SearchForm } from "./search-form";
 
 export function SiteHeader() {
   return (
-    <header className="bg-brand text-white">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 sm:gap-x-8 sm:px-6">
-        <Link href="/" className="flex items-center gap-2 font-extrabold sm:text-lg">
-          <Image src={icon} alt="" width={32} height={32} />
-          Alpha Education
+    <header className="border-b border-line bg-white">
+      <div className="mx-auto flex max-w-[75rem] flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2.5 sm:gap-x-5 sm:px-8">
+        <Link href="/" className="rounded-lg py-1">
+          <Logo className="h-7 sm:h-9" />
         </Link>
-        <nav
-          aria-label="Main"
-          className="order-last flex w-full gap-6 md:order-none md:w-auto"
-        >
-          {links.map(({ href, label }) => (
-            <Link key={href} href={href} className="py-2 font-semibold hover:text-marker">
-              {label}
-            </Link>
-          ))}
+        <nav aria-label="Main" className="order-2 -ml-3 flex w-full gap-1 md:order-none md:ml-0 md:w-auto">
+          <NavLink href="/">Courses</NavLink>
+          <NavLink href="/learning">My learning</NavLink>
+          <a href={INSTRUCTOR_SITE} className="nav-link">
+            Teach
+          </a>
         </nav>
-        <nav aria-label="Account" className="ml-auto flex h-11 items-center gap-3 sm:gap-5">
+        <div className="order-3 w-full md:order-none md:ml-auto md:w-auto md:max-w-sm md:flex-1">
+          <SearchForm />
+        </div>
+        <nav aria-label="Account" className="ml-auto flex min-h-11 items-center gap-1 md:ml-0">
           <Suspense>
             <AccountNav />
           </Suspense>
@@ -47,10 +41,8 @@ async function AccountNav() {
   if (!user) {
     return (
       <>
-        <Link href="/login" className="font-semibold hover:text-marker">
-          Log in
-        </Link>
-        <Link href="/signup" className="btn btn-accent px-4 sm:px-5">
+        <NavLink href="/login">Log in</NavLink>
+        <Link href="/signup" className="btn btn-primary px-4">
           Sign up
         </Link>
       </>
@@ -59,24 +51,17 @@ async function AccountNav() {
 
   return (
     <>
-      <Link href="/learning" className="font-semibold hover:text-marker">
-        My learning
-      </Link>
       <button
         type="button"
         popoverTarget="profile-menu"
         aria-label="Your profile"
-        className="flex size-10 cursor-pointer items-center justify-center rounded-full bg-marker font-extrabold text-ink uppercase hover:bg-[#ffb700]"
+        className="profile-button"
       >
         {Array.from(user.fullName)[0]}
       </button>
-      <div
-        id="profile-menu"
-        popover="auto"
-        className="card fixed top-16 right-4 left-auto m-0 w-64 text-ink shadow-lg xl:right-[calc(50vw-34.500rem)]"
-      >
+      <div id="profile-menu" popover="auto" className="profile-menu">
         <p className="font-semibold wrap-anywhere">{user.fullName}</p>
-        <p className="text-sm wrap-anywhere text-muted">{user.email}</p>
+        <p className="text-[0.9375rem] wrap-anywhere text-muted">{user.email}</p>
         <form action={logOut} className="mt-4">
           <button className="btn btn-secondary w-full">Log out</button>
         </form>

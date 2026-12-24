@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { CourseCover, coverFor } from "@/components/course-cover";
 import { getClasses } from "@/lib/learning";
 import { getUser } from "@/lib/session";
 
@@ -21,57 +22,63 @@ async function Learning() {
   const classes = await getClasses();
 
   return (
-    <>
-      <div className="bg-marker">
-        <h1 className="page text-4xl wrap-anywhere">Welcome, {user.fullName}</h1>
-      </div>
-      <section className="page flex flex-col gap-5">
-        {classes.length === 0 && (
-          <div className="flex flex-col items-start gap-4 rounded-lg bg-mist p-8">
-            <div>
-              <p className="text-lg font-bold">You haven&apos;t joined a class yet</p>
-              <p>
-                When an instructor invites you, open the link they send. Your
-                class and its courses will show up here.
-              </p>
-            </div>
-            <Link href="/#courses" className="btn btn-primary">
+    <div className="page flex flex-col gap-10 pb-16">
+      <h1 className="wrap-anywhere">Welcome, {user.fullName}</h1>
+      {classes.length === 0 && (
+        <section className="grid overflow-hidden rounded-2xl bg-plum text-white md:grid-cols-[1.2fr_1fr]">
+          <div className="flex flex-col items-start gap-4 px-6 py-10 sm:px-10 sm:py-12">
+            <h2 className="text-3xl sm:text-4xl">You haven&apos;t joined a class yet</h2>
+            <p className="max-w-md text-lg text-[#f3d9dc]">
+              When an instructor invites you, open the link they send. Your
+              class and its courses will show up here.
+            </p>
+            <Link href="/#courses" className="btn btn-sun mt-2">
               See what&apos;s coming
             </Link>
           </div>
-        )}
-        {classes.map((classroom) => (
-          <div key={classroom.id} className="flex flex-col gap-4 not-first:mt-6">
-            <div>
-              <h2 className="wrap-anywhere">{classroom.name}</h2>
-              <p className="wrap-anywhere text-muted">{classroom.instructorName}</p>
-            </div>
-            {classroom.courses.length === 0 ? (
-              <p className="rounded-lg bg-mist p-6">
-                You&apos;re in. Your instructor hasn&apos;t added a course to this
-                class yet.
-              </p>
-            ) : (
-              <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-                {classroom.courses.map((course) => (
-                  <li key={course.id}>
-                    <Link
-                      href={`/learning/courses/${course.id}`}
-                      className="flex h-full flex-col gap-3 rounded-lg border-2 border-line p-5 hover:border-brand"
-                    >
-                      <h3 className="text-lg leading-snug font-bold wrap-anywhere">{course.title}</h3>
-                      <p className="line-clamp-3 wrap-anywhere text-muted">{course.description}</p>
-                      <p className="mt-auto text-sm font-semibold text-brand">
-                        {course.lectureCount === 1 ? "1 lecture" : `${course.lectureCount} lectures`}
-                      </p>
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            )}
+          <CourseCover cover="tiles" className="min-h-48" />
+        </section>
+      )}
+      {classes.map((classroom) => (
+        <section key={classroom.id} className="flex flex-col gap-5">
+          <div>
+            <h2 className="wrap-anywhere">{classroom.name}</h2>
+            <p className="wrap-anywhere text-muted">{classroom.instructorName}</p>
           </div>
-        ))}
-      </section>
-    </>
+          {classroom.courses.length === 0 ? (
+            <p className="rounded-xl bg-peach p-6">
+              You&apos;re in. Your instructor hasn&apos;t added a course to this
+              class yet.
+            </p>
+          ) : (
+            <ul className="grid gap-x-7 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+              {classroom.courses.map((course, index) => (
+                <li
+                  key={course.id}
+                  className="group relative flex animate-settle flex-col gap-3.5"
+                  style={{ animationDelay: `${index * 45}ms` }}
+                >
+                  <CourseCover cover={coverFor(course.id)} className="aspect-16/10 rounded-xl" />
+                  <div>
+                    <h3 className="text-[1.1875rem] leading-snug font-bold tracking-tight wrap-anywhere">
+                      <Link
+                        href={`/learning/courses/${course.id}`}
+                        className="transition-colors group-hover:text-brand after:absolute after:inset-0 after:rounded-xl"
+                      >
+                        {course.title}
+                      </Link>
+                    </h3>
+                    <p className="mt-1 line-clamp-2 wrap-anywhere text-muted">{course.description}</p>
+                  </div>
+                  <p className="mt-auto text-[0.9375rem] font-semibold">
+                    {course.lectureCount === 1 ? "1 lecture" : `${course.lectureCount} lectures`}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ))}
+    </div>
   );
 }
