@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Microsoft.AspNetCore.Mvc.Testing;
 using Xunit;
 
 namespace AlphaDucation.Api.Tests;
@@ -56,23 +55,6 @@ public sealed class CourseTests : ApiTest
 
         Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
     }
-
-    private static async Task<HttpClient> Instructor(WebApplicationFactory<Program> app, string email)
-    {
-        var client = app.CreateClient();
-        await Register(client, email);
-        await UseToken(client, await client.PutAsJsonAsync("/api/instructor/profile", new { headline = "Teacher", bio = "Bio" }));
-        return client;
-    }
-
-    private static async Task Register(HttpClient client, string email) =>
-        await UseToken(client, await client.PostAsJsonAsync("/api/auth/register", new { email, password = "Passw0rd1", fullName = "Test Person" }));
-
-    private static async Task<string?> Id(HttpResponseMessage response) =>
-        (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("id").GetString();
-
-    private static async Task Succeeds(Task<HttpResponseMessage> request) =>
-        Assert.Equal(HttpStatusCode.NoContent, (await request).StatusCode);
 
     private static async Task<string[]> LectureTitles(HttpClient client, string course) =>
         (await client.GetFromJsonAsync<JsonElement>(course)).GetProperty("lectures").EnumerateArray()

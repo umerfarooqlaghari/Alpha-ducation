@@ -4,9 +4,10 @@ type Props = ComponentProps<"textarea"> & {
   name: string;
   label: string;
   hint?: string;
+  error?: string;
 };
 
-export function TextArea({ name, label, hint, ...textarea }: Props) {
+export function TextArea({ name, label, hint, error, ...textarea }: Props) {
   return (
     <div className="flex flex-col gap-1.5">
       <label htmlFor={name} className="font-semibold">
@@ -16,12 +17,17 @@ export function TextArea({ name, label, hint, ...textarea }: Props) {
         id={name}
         name={name}
         className="input h-auto py-2"
-        aria-describedby={hint ? `${name}-note` : undefined}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error || hint ? `${name}-note` : undefined}
         {...textarea}
       />
-      {hint && (
-        <p id={`${name}-note`} className="text-sm text-muted">
-          {hint}
+      {(error || hint) && (
+        <p
+          id={`${name}-note`}
+          role={error ? "alert" : undefined}
+          className={`text-sm ${error ? "text-danger" : "text-muted"}`}
+        >
+          {error || hint}
         </p>
       )}
     </div>

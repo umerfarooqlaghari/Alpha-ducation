@@ -24,7 +24,7 @@ export type Course = {
 };
 
 /** Loads something of the instructor's own. Shows the "not found" page when it isn't theirs or is gone. */
-async function load<T>(path: string): Promise<T> {
+export async function load<T>(path: string): Promise<T> {
   await requireInstructor();
   const response = await callApiAsUser(path);
   if (response.status === 404) notFound();

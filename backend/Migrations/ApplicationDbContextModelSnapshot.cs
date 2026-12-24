@@ -97,6 +97,75 @@ namespace AlphaDucation.Api.Migrations
                     b.ToTable("AspNetUsers", (string)null);
                 });
 
+            modelBuilder.Entity("AlphaDucation.Api.Models.ClassInvite", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("ClassroomId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("Email")
+                        .IsRequired()
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)");
+
+                    b.Property<bool>("Emailed")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("StudentId")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("StudentId");
+
+                    b.HasIndex("Token")
+                        .IsUnique();
+
+                    b.HasIndex("ClassroomId", "Email")
+                        .IsUnique();
+
+                    b.HasIndex("ClassroomId", "StudentId")
+                        .IsUnique();
+
+                    b.ToTable("ClassInvites");
+                });
+
+            modelBuilder.Entity("AlphaDucation.Api.Models.Classroom", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("InstructorId")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(150)
+                        .HasColumnType("character varying(150)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InstructorId");
+
+                    b.ToTable("Classes");
+                });
+
             modelBuilder.Entity("AlphaDucation.Api.Models.Course", b =>
                 {
                     b.Property<Guid>("Id")
@@ -140,6 +209,12 @@ namespace AlphaDucation.Api.Migrations
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<int>("EmailsSent")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly?>("EmailsSentOn")
+                        .HasColumnType("date");
+
                     b.Property<string>("Headline")
                         .IsRequired()
                         .HasMaxLength(120)
@@ -181,6 +256,21 @@ namespace AlphaDucation.Api.Migrations
                     b.HasIndex("CourseId");
 
                     b.ToTable("Lectures");
+                });
+
+            modelBuilder.Entity("ClassCourses", b =>
+                {
+                    b.Property<Guid>("ClassroomId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid>("CoursesId")
+                        .HasColumnType("uuid");
+
+                    b.HasKey("ClassroomId", "CoursesId");
+
+                    b.HasIndex("CoursesId");
+
+                    b.ToTable("ClassCourses");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -324,6 +414,35 @@ namespace AlphaDucation.Api.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("AlphaDucation.Api.Models.ClassInvite", b =>
+                {
+                    b.HasOne("AlphaDucation.Api.Models.Classroom", "Classroom")
+                        .WithMany("Invites")
+                        .HasForeignKey("ClassroomId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AlphaDucation.Api.Models.ApplicationUser", "Student")
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade);
+
+                    b.Navigation("Classroom");
+
+                    b.Navigation("Student");
+                });
+
+            modelBuilder.Entity("AlphaDucation.Api.Models.Classroom", b =>
+                {
+                    b.HasOne("AlphaDucation.Api.Models.ApplicationUser", "Instructor")
+                        .WithMany()
+                        .HasForeignKey("InstructorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Instructor");
+                });
+
             modelBuilder.Entity("AlphaDucation.Api.Models.Course", b =>
                 {
                     b.HasOne("AlphaDucation.Api.Models.ApplicationUser", "Instructor")
@@ -351,6 +470,21 @@ namespace AlphaDucation.Api.Migrations
                     b.HasOne("AlphaDucation.Api.Models.Course", null)
                         .WithMany("Lectures")
                         .HasForeignKey("CourseId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ClassCourses", b =>
+                {
+                    b.HasOne("AlphaDucation.Api.Models.Classroom", null)
+                        .WithMany()
+                        .HasForeignKey("ClassroomId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("AlphaDucation.Api.Models.Course", null)
+                        .WithMany()
+                        .HasForeignKey("CoursesId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });
@@ -404,6 +538,11 @@ namespace AlphaDucation.Api.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("AlphaDucation.Api.Models.Classroom", b =>
+                {
+                    b.Navigation("Invites");
                 });
 
             modelBuilder.Entity("AlphaDucation.Api.Models.Course", b =>

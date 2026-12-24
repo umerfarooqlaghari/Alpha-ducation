@@ -1,47 +1,14 @@
 "use server";
 
-import { redirect, unstable_rethrow } from "next/navigation";
-import { callApiAsUser } from "@/lib/session";
+import { redirect } from "next/navigation";
+import { send, text } from "@/lib/send";
 
 export type CourseState = { title: string; description: string; error?: string };
 export type LectureState = { title: string; notes: string; videoUrl: string; error?: string };
 
-const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
-
 const coursePath = (courseId: string) => `/courses/${encodeURIComponent(courseId)}`;
 const lecturePath = (courseId: string, lectureId: string) =>
   `${coursePath(courseId)}/lectures/${encodeURIComponent(lectureId)}`;
-
-/** Sends a change to the API. Returns its answer, or a message to show when it didn't work. */
-async function send(
-  method: "POST" | "PUT" | "DELETE",
-  path: string,
-  body?: object,
-): Promise<{ id?: string; error?: string }> {
-  try {
-    const response = await callApiAsUser(path, {
-      method,
-      headers: { "Content-Type": "application/json" },
-      body: body && JSON.stringify(body),
-    });
-    if (response.status === 401) redirect("/login");
-    if (response.status === 404) return { error: "This was deleted, so it can't be changed." };
-    if (response.status === 400) {
-      const { errors } = await response.json();
-      return {
-        error: errors.VideoUrl
-          ? "The video link must start with https:// and have no spaces."
-          : Object.values(errors).flat().join(" "),
-      };
-    }
-    if (!response.ok) throw new Error(`API returned ${response.status}`);
-    return response.status === 204 ? {} : await response.json();
-  } catch (error) {
-    unstable_rethrow(error);
-    console.error(`${method} ${path} failed:`, error);
-    return { error: "We couldn't save this. Try again in a minute." };
-  }
-}
 
 export async function saveCourse(
   courseId: string | null,

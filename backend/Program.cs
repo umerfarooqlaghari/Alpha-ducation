@@ -25,6 +25,7 @@ builder.Services.Configure<UpstashRedisOptions>(builder.Configuration.GetSection
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));
 builder.Services.Configure<GoogleOptions>(builder.Configuration.GetSection(GoogleOptions.SectionName));
 builder.Services.Configure<AppleOptions>(builder.Configuration.GetSection(AppleOptions.SectionName));
+builder.Services.Configure<ResendOptions>(builder.Configuration.GetSection(ResendOptions.SectionName));
 
 // Database: EF Core with Postgres
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
@@ -101,6 +102,7 @@ builder.Services.AddHttpClient<ICloudflareD1Service, CloudflareD1Service>();
 builder.Services.AddHttpClient<ICloudflareQueueService, CloudflareQueueService>();
 builder.Services.AddHttpClient<IGoogleSignInService, GoogleSignInService>();
 builder.Services.AddHttpClient<IAppleSignInService, AppleSignInService>();
+builder.Services.AddHttpClient<IInviteEmailService, InviteEmailService>();
 builder.Services.AddSingleton<IR2StorageService, R2StorageService>();
 builder.Services.AddScoped<ICacheService, CacheService>();
 builder.Services.AddScoped<ITokenService, TokenService>();

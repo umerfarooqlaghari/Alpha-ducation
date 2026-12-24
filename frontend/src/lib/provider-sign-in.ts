@@ -1,6 +1,12 @@
 import "server-only";
 import { type NextRequest, NextResponse } from "next/server";
-import { callApi, getClientId, type Provider, startSession } from "@/lib/session";
+import {
+  callApi,
+  getClientId,
+  pageAfterLogin,
+  type Provider,
+  startSession,
+} from "@/lib/session";
 
 const AUTHORIZE_URL: Record<Provider, string> = {
   google: "https://accounts.google.com/o/oauth2/v2/auth",
@@ -90,5 +96,5 @@ export async function finishSignIn(
     return finish(`/login?error=${provider}`);
   }
 
-  return finish("/learning");
+  return finish(await pageAfterLogin());
 }

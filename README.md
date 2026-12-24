@@ -29,6 +29,7 @@ Copy `.env.example` to `.env` (gitignored) and fill in your credentials. The `ap
 - **JWT key**: `Jwt__Key`, at least 32 characters. The API does not start without it. Generate one with `openssl rand -base64 48`.
 - **Google sign-in**: `OAuth__Google__ClientId`, `OAuth__Google__ClientSecret`. Optional; the button is hidden until both are set. See [Google sign-in](#google-sign-in).
 - **Apple sign-in**: `OAuth__Apple__TeamID`, `OAuth__Apple__ClientId`, `OAuth__Apple__KeyId`, `OAuth__Apple__PrivateKey`. Optional; the button is hidden until all four are set. See [Apple sign-in](#apple-sign-in).
+- **Invite emails**: `Resend__ApiKey`, `Resend__From`. Optional; without them instructors copy each invite link and send it themselves. See [Invite emails](#invite-emails).
 - **Cloudflare (shared)**: `Cloudflare__AccountId`, `Cloudflare__ApiToken`
 - **Cloudflare D1**: `Cloudflare__D1__DatabaseId`
   - Optional. `ICloudflareD1Service` queries D1 via Cloudflare's REST API; user accounts do not use it.
@@ -99,6 +100,16 @@ The apps run as Cloudflare Workers through [OpenNext](https://opennext.js.org/cl
 `NEXT_PUBLIC_API_URL` must be a build variable, not a runtime one, because Next.js fixes it at build time. Each push to `main` then deploys all of them.
 
 To try an app in Cloudflare's runtime on your computer, run `npm run preview` in its folder. This needs Node.js 22.19 or later.
+
+## Invite emails
+
+Instructors invite students to a class by email, sent through [Resend](https://resend.com).
+
+1. In Resend, add a domain you own and create the DNS records it lists at the company that manages the domain's DNS.
+2. Create an API key with sending access.
+3. Set `Resend__ApiKey` and `Resend__From` on the API's Worker, `alpha-ducation`. `Resend__From` is the sender, such as `Alpha Education <invites@your-domain.example>`, on the domain from step 1.
+
+Each instructor can send 100 invite emails a day. Invite links lead to the student site at `StudentSiteUrl` in `backend/appsettings.Production.json`; change it when that site moves to another address.
 
 ## Google sign-in
 
