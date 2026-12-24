@@ -17,6 +17,12 @@ export interface Env {
   OAuth__Google__ClientId?: string;
   OAuth__Google__ClientSecret?: string;
 
+  // Apple sign-in
+  OAuth__Apple__TeamId?: string;
+  OAuth__Apple__ClientId?: string;
+  OAuth__Apple__KeyId?: string;
+  OAuth__Apple__PrivateKey?: string;
+
   // CORS Allowed Origins
   Cors__AllowedOrigins__0?: string;
   Cors__AllowedOrigins__1?: string;
@@ -56,6 +62,10 @@ const FORWARDED_ENV_KEYS = [
   "Jwt__ExpiryMinutes",
   "OAuth__Google__ClientId",
   "OAuth__Google__ClientSecret",
+  "OAuth__Apple__TeamId",
+  "OAuth__Apple__ClientId",
+  "OAuth__Apple__KeyId",
+  "OAuth__Apple__PrivateKey",
   "Cors__AllowedOrigins__0",
   "Cors__AllowedOrigins__1",
   "Cloudflare__AccountId",

@@ -1,11 +1,8 @@
-using System.IdentityModel.Tokens.Jwt;
 using System.Text.Json;
 using AlphaDucation.Api.Configuration;
 using Microsoft.Extensions.Options;
 
 namespace AlphaDucation.Api.Services;
-
-public sealed record GoogleProfile(string Subject, string Email, string Name);
 
 public interface IGoogleSignInService
 {
@@ -13,7 +10,7 @@ public interface IGoogleSignInService
     string? ClientId { get; }
 
     /// <summary>Exchanges a sign-in code for the person's profile. Returns null when Google or the checks reject it.</summary>
-    Task<GoogleProfile?> GetProfileAsync(string code, string redirectUri, string nonce, CancellationToken cancellationToken = default);
+    Task<ExternalProfile?> GetProfileAsync(string code, string redirectUri, string nonce, CancellationToken cancellationToken = default);
 }
 
 public sealed class GoogleSignInService : IGoogleSignInService
@@ -31,7 +28,7 @@ public sealed class GoogleSignInService : IGoogleSignInService
 
     public string? ClientId => _options.IsConfigured ? _options.ClientId : null;
 
-    public async Task<GoogleProfile?> GetProfileAsync(string code, string redirectUri, string nonce, CancellationToken cancellationToken = default)
+    public async Task<ExternalProfile?> GetProfileAsync(string code, string redirectUri, string nonce, CancellationToken cancellationToken = default)
     {
         using var response = await _httpClient.PostAsync("https://oauth2.googleapis.com/token", new FormUrlEncodedContent(new Dictionary<string, string>
         {
@@ -49,23 +46,11 @@ public sealed class GoogleSignInService : IGoogleSignInService
             return null;
         }
 
-        // The signature needs no check because the token comes straight from Google over HTTPS:
-        // https://developers.google.com/identity/openid-connect/openid-connect#obtainuserinfo
-        var token = new JwtSecurityTokenHandler().ReadJwtToken(body.GetProperty("id_token").GetString());
-        string? Claim(string type) => token.Claims.FirstOrDefault(claim => claim.Type == type)?.Value;
-
-        var email = Claim("email");
-        if (!token.Audiences.Contains(_options.ClientId)
-            || token.Issuer is not ("https://accounts.google.com" or "accounts.google.com")
-            || token.ValidTo < DateTime.UtcNow
-            || Claim("nonce") != nonce
-            || !string.Equals(Claim("email_verified"), "true", StringComparison.OrdinalIgnoreCase)
-            || string.IsNullOrEmpty(email))
+        var profile = ExternalProfile.FromTokenResponse(body, "https://accounts.google.com", _options.ClientId, nonce);
+        if (profile is null)
         {
             _logger.LogWarning("A Google ID token failed its checks.");
-            return null;
         }
-
-        return new GoogleProfile(token.Subject, email, Claim("name") ?? email.Split('@')[0]);
+        return profile;
     }
 }

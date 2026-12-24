@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { GoogleButton } from "@/components/google-button";
+import { ProviderButtons } from "@/components/provider-buttons";
 import { LoginForm } from "./login-form";
 
 export const metadata: Metadata = { title: "Log in" };
@@ -13,13 +13,13 @@ export default async function LoginPage({
     <div className="flex flex-1 justify-center bg-marker px-4 py-10 sm:items-center">
       <LoginForm
         error={
-          error === "google"
-            ? "Google sign-in didn't work. Try again, or log in with your email."
+          error === "google" || error === "apple"
+            ? `${error === "google" ? "Google" : "Apple"} sign-in didn't work. Try again, or log in with your email.`
             : undefined
         }
       >
         <Suspense>
-          <GoogleButton />
+          <ProviderButtons />
         </Suspense>
       </LoginForm>
     </div>

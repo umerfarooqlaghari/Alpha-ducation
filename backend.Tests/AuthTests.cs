@@ -3,12 +3,15 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Security.Claims;
+using System.Security.Cryptography;
 using System.Text.Json;
 using AlphaDucation.Api.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Tokens;
 using Npgsql;
 using Xunit;
 
@@ -127,6 +130,89 @@ public sealed class AuthTests : IAsyncLifetime
         Assert.Equal(HttpStatusCode.NotFound, (await GoogleSignIn(client)).StatusCode);
     }
 
+    [Fact]
+    public async Task Apple_sign_in_keeps_the_name_that_only_the_first_visit_brings()
+    {
+        await using var app = CreateApp("test-only-key-that-is-at-least-32-chars", apple: new FakeApple());
+        var client = app.CreateClient();
+
+        var first = await AppleSignIn(client, "Ada Lovelace");
+        var second = await AppleSignIn(client, null);
+
+        var user = (await second.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("user");
+        Assert.Equal(await UserId(first), user.GetProperty("id").GetString());
+        Assert.Equal("Ada Lovelace", user.GetProperty("fullName").GetString());
+    }
+
+    [Theory]
+    [InlineData("x7k2m9@privaterelay.appleid.com", "Student")]
+    [InlineData("ada@example.com", "ada")]
+    public async Task Apple_sign_in_without_a_name_uses_a_sensible_one(string email, string expected)
+    {
+        await using var app = CreateApp("test-only-key-that-is-at-least-32-chars", apple: new FakeApple { Email = email });
+
+        var response = await AppleSignIn(app.CreateClient(), null);
+
+        var user = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("user");
+        Assert.Equal(expected, user.GetProperty("fullName").GetString());
+    }
+
+    [Fact]
+    public async Task Google_and_Apple_with_one_email_share_an_account()
+    {
+        await using var app = CreateApp("test-only-key-that-is-at-least-32-chars", new FakeGoogle(), new FakeApple());
+        var client = app.CreateClient();
+
+        Assert.Equal(await UserId(await GoogleSignIn(client)), await UserId(await AppleSignIn(client, null)));
+    }
+
+    [Fact]
+    public async Task Apple_sign_in_refuses_a_bad_nonce_and_is_off_until_configured()
+    {
+        await using var app = CreateApp("test-only-key-that-is-at-least-32-chars", apple: new FakeApple { Nonce = "another" });
+        Assert.Equal(HttpStatusCode.Unauthorized, (await AppleSignIn(app.CreateClient(), null)).StatusCode);
+
+        await using var off = CreateApp("test-only-key-that-is-at-least-32-chars");
+        Assert.Equal(HttpStatusCode.NotFound, (await off.CreateClient().GetAsync("/api/auth/apple")).StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, (await AppleSignIn(off.CreateClient(), null)).StatusCode);
+    }
+
+    private static Task<HttpResponseMessage> AppleSignIn(HttpClient client, string? name) =>
+        client.PostAsJsonAsync("/api/auth/apple", new { code = "code", redirectUri = "http://localhost/callback", nonce = "nonce", name });
+
+    /// <summary>Stands in for Apple's token endpoint, and checks the signed client secret as Apple would.</summary>
+    private sealed class FakeApple : HttpMessageHandler
+    {
+        private readonly ECDsa _key = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+
+        public string Email { get; init; } = "student@example.com";
+        public string Nonce { get; init; } = "nonce";
+
+        // One line with escaped breaks, the way a key often ends up in a secret.
+        public string PrivateKey => _key.ExportPkcs8PrivateKeyPem().Replace("\n", "\\n");
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        {
+            var form = QueryHelpers.ParseQuery(await request.Content!.ReadAsStringAsync(cancellationToken));
+            var handler = new JwtSecurityTokenHandler { MapInboundClaims = false };
+            var claims = handler.ValidateToken(form["client_secret"], new TokenValidationParameters
+            {
+                ValidIssuer = "test-team",
+                ValidAudience = "https://appleid.apple.com",
+                IssuerSigningKey = new ECDsaSecurityKey(_key) { KeyId = "test-key" }
+            }, out var secret);
+            Assert.Equal("test-services-id", claims.FindFirstValue("sub"));
+            Assert.Equal("test-key", ((JwtSecurityToken)secret).Header.Kid);
+            Assert.NotNull(claims.FindFirstValue("iat"));
+
+            var idToken = handler.WriteToken(new JwtSecurityToken(
+                "https://appleid.apple.com", "test-services-id",
+                [new Claim("sub", "apple-user-1"), new Claim("email", Email), new Claim("email_verified", "true"), new Claim("nonce", Nonce)],
+                expires: DateTime.UtcNow.AddMinutes(5)));
+            return new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(new { id_token = idToken }) };
+        }
+    }
+
     private static Task<HttpResponseMessage> GoogleSignIn(HttpClient client) =>
         client.PostAsJsonAsync("/api/auth/google", new { code = "code", redirectUri = "http://localhost/callback", nonce = "nonce" });
 
@@ -175,7 +261,7 @@ public sealed class AuthTests : IAsyncLifetime
         Assert.Contains("Jwt__Key", error.Message);
     }
 
-    private WebApplicationFactory<Program> CreateApp(string jwtKey, HttpMessageHandler? google = null) =>
+    private WebApplicationFactory<Program> CreateApp(string jwtKey, HttpMessageHandler? google = null, FakeApple? apple = null) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(host =>
         {
             host.UseSetting("ConnectionStrings:DefaultConnection", $"{Server};Database={_database}");
@@ -188,6 +274,16 @@ public sealed class AuthTests : IAsyncLifetime
                 host.ConfigureTestServices(services => services
                     .AddHttpClient<IGoogleSignInService, GoogleSignInService>()
                     .ConfigurePrimaryHttpMessageHandler(() => google));
+            }
+            host.UseSetting("OAuth:Apple:TeamId", apple is null ? "" : "test-team");
+            host.UseSetting("OAuth:Apple:ClientId", apple is null ? "" : "test-services-id");
+            host.UseSetting("OAuth:Apple:KeyId", apple is null ? "" : "test-key");
+            host.UseSetting("OAuth:Apple:PrivateKey", apple?.PrivateKey ?? "");
+            if (apple is not null)
+            {
+                host.ConfigureTestServices(services => services
+                    .AddHttpClient<IAppleSignInService, AppleSignInService>()
+                    .ConfigurePrimaryHttpMessageHandler(() => apple));
             }
         });
 
