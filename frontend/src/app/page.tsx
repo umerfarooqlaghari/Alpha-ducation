@@ -4,6 +4,7 @@ import { HeroArt } from "@/components/hero-art";
 import { SearchForm } from "@/components/search-form";
 import { Swash } from "@/components/swash";
 import { sampleCourses } from "@/lib/courses";
+import { INSTRUCTOR_SITE } from "@/lib/sites";
 
 export default function Home() {
   return (
@@ -50,13 +51,13 @@ export default function Home() {
               Teach what you know as an <Swash>instructor</Swash>
             </h2>
             <p className="text-lg">
-              The tools for making courses are on the way. Create your account
-              now so it&apos;s ready when they open.
+              Teaching has its own site. If you already learn here, log in
+              there with the same account.
             </p>
           </div>
-          <Link href="/signup" className="btn h-12 bg-ink px-7 text-white hover:bg-brand-dark">
-            Create an account
-          </Link>
+          <a href={INSTRUCTOR_SITE} className="btn h-12 bg-ink px-7 text-white hover:bg-brand-dark">
+            Go to the instructor site
+          </a>
         </div>
       </section>
     </>

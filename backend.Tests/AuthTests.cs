@@ -249,6 +249,34 @@ public sealed class AuthTests : IAsyncLifetime
         }
     }
 
+    [Fact]
+    public async Task Student_becomes_an_instructor_by_saving_a_profile()
+    {
+        await using var app = CreateApp("test-only-key-that-is-at-least-32-chars");
+        var client = app.CreateClient();
+        var profile = new { headline = "Data analyst", bio = "Ten years of Python." };
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.PutAsJsonAsync("/api/instructor/profile", profile)).StatusCode);
+
+        await UseToken(client, await client.PostAsJsonAsync("/api/auth/register", new { email = "student@example.com", password = "Passw0rd1", fullName = "Test Student" }));
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/instructor/profile")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync("/api/instructor/profile", new { headline = " ", bio = "" })).StatusCode);
+
+        await UseToken(client, await client.PutAsJsonAsync("/api/instructor/profile", profile));
+        await UseToken(client, await client.PutAsJsonAsync("/api/instructor/profile", new { headline = "Data lead", profile.bio }));
+
+        var saved = await client.GetFromJsonAsync<JsonElement>("/api/instructor/profile");
+        Assert.Equal("Data lead", saved.GetProperty("headline").GetString());
+        var me = await client.GetFromJsonAsync<JsonElement>("/api/auth/me");
+        Assert.Equal(["Instructor"], me.GetProperty("roles").EnumerateArray().Select(role => role.GetString()));
+    }
+
+    private static async Task UseToken(HttpClient client, HttpResponseMessage response)
+    {
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var token = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
+    }
+
     [Theory]
     [InlineData("")]
     [InlineData("too-short")]

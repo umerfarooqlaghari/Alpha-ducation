@@ -1,0 +1,62 @@
+"use client";
+
+import Link from "next/link";
+import { useActionState } from "react";
+import { logIn } from "@/app/actions";
+import { Field } from "@/components/field";
+import { FormError } from "@/components/form-error";
+
+export function LoginForm({
+  children,
+  error,
+}: {
+  children: React.ReactNode;
+  error?: string;
+}) {
+  const [state, action, pending] = useActionState(logIn, {
+    errors: { form: error },
+    email: "",
+  });
+
+  return (
+    <form
+      action={action}
+      className="card flex w-full max-w-md flex-col gap-5 self-start sm:self-auto sm:p-8"
+    >
+      <div className="flex flex-col gap-2">
+        <h1>Log in to teach</h1>
+        <p className="text-muted">
+          Your student account works here too. Use the same login.
+        </p>
+      </div>
+      <FormError message={state.errors.form} />
+      <Field
+        name="email"
+        label="Email"
+        type="email"
+        autoComplete="email"
+        required
+        defaultValue={state.email}
+        error={state.errors.email}
+      />
+      <Field
+        name="password"
+        label="Password"
+        type="password"
+        autoComplete="current-password"
+        required
+        error={state.errors.password}
+      />
+      <button disabled={pending} className="btn btn-primary">
+        {pending ? "Logging in…" : "Log in"}
+      </button>
+      {children}
+      <p className="text-muted">
+        New here?{" "}
+        <Link href="/signup" className="link">
+          Sign up
+        </Link>
+      </p>
+    </form>
+  );
+}

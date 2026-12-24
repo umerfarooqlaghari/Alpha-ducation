@@ -1,6 +1,6 @@
 # Alpha-ducation
 
-Monorepo containing the .NET 8 Web API backend and Next.js (TypeScript, ESLint, App Router) frontend and admin applications.
+Monorepo containing the .NET 8 Web API backend and Next.js (TypeScript, ESLint, App Router) student, instructor and admin applications.
 
 ## Repository Structure
 
@@ -9,6 +9,7 @@ Alpha-ducation/
 ├── backend/    # .NET 8 Web API (EF Core on Postgres, ASP.NET Core Identity, JWT, Cloudflare D1/R2/Queues, Upstash Redis)
 ├── backend.Tests/  # API tests (xUnit, needs a Postgres server)
 ├── frontend/   # Next.js (TypeScript, ESLint, Tailwind CSS, App Router) — port 3000
+├── instructor/ # Next.js (TypeScript, ESLint, Tailwind CSS, App Router) — port 3002
 └── admin/      # Next.js (TypeScript, ESLint, Tailwind CSS, App Router) — port 3001
 ```
 
@@ -71,19 +72,31 @@ npm run dev
 
 Runs on `http://localhost:3001`. Environment template: `admin/.env.example`.
 
-## Deploying the frontend and admin to Cloudflare
+### 4. Instructor site (`instructor/`)
 
-Both apps run as Cloudflare Workers through [OpenNext](https://opennext.js.org/cloudflare). Connect the repository once for each app under Workers & Pages, with these build settings:
+```bash
+cd instructor
+npm install
+npm run dev
+```
 
-| Setting | Frontend | Admin |
-| --- | --- | --- |
-| Worker name | `alpha-ducation-frontend` | `alpha-ducation-admin` |
-| Root directory | `frontend` | `admin` |
-| Build command | `npx opennextjs-cloudflare build` | `npx opennextjs-cloudflare build` |
-| Deploy command | `npx opennextjs-cloudflare deploy` | `npx opennextjs-cloudflare deploy` |
-| Build variable `NEXT_PUBLIC_API_URL` | the API address, ending in `/api` | the API address, ending in `/api` |
+Runs on `http://localhost:3002`. It uses `NEXT_PUBLIC_API_URL` the same way as the student site. Environment template: `instructor/.env.example`.
 
-`NEXT_PUBLIC_API_URL` must be a build variable, not a runtime one, because Next.js fixes it at build time. Each push to `main` then deploys both apps.
+One account works on both sites. Someone who learns on the student site logs in here with the same details and fills in an instructor profile, which gives the account the Instructor role. The sites link to each other through `src/lib/sites.ts` in each app.
+
+## Deploying the web apps to Cloudflare
+
+The apps run as Cloudflare Workers through [OpenNext](https://opennext.js.org/cloudflare). Connect the repository once for each app under Workers & Pages, with these build settings:
+
+| Setting | Frontend | Instructor | Admin |
+| --- | --- | --- | --- |
+| Worker name | `alpha-ducation-frontend` | `alpha-ducation-instructor` | `alpha-ducation-admin` |
+| Root directory | `frontend` | `instructor` | `admin` |
+| Build command | `npx opennextjs-cloudflare build` | `npx opennextjs-cloudflare build` | `npx opennextjs-cloudflare build` |
+| Deploy command | `npx opennextjs-cloudflare deploy` | `npx opennextjs-cloudflare deploy` | `npx opennextjs-cloudflare deploy` |
+| Build variable `NEXT_PUBLIC_API_URL` | the API address, ending in `/api` | the API address, ending in `/api` | the API address, ending in `/api` |
+
+`NEXT_PUBLIC_API_URL` must be a build variable, not a runtime one, because Next.js fixes it at build time. Each push to `main` then deploys all of them.
 
 To try an app in Cloudflare's runtime on your computer, run `npm run preview` in its folder. This needs Node.js 22.19 or later.
 
@@ -93,8 +106,10 @@ In [Google Auth Platform > Clients](https://console.developers.google.com/auth/c
 
 - `https://alpha-ducation-frontend.mumerfarooqlaghari.workers.dev/auth/google/callback`
 - `http://localhost:3000/auth/google/callback`
+- `https://alpha-ducation-instructor.mumerfarooqlaghari.workers.dev/auth/google/callback`
+- `http://localhost:3002/auth/google/callback`
 
-Add one for each other address the student site runs on. Then set `OAuth__Google__ClientId` and `OAuth__Google__ClientSecret` as secrets on the API's Worker, `alpha-ducation`, and in `backend/.env` for local use.
+Add one for each other address either site runs on. Then set `OAuth__Google__ClientId` and `OAuth__Google__ClientSecret` as secrets on the API's Worker, `alpha-ducation`, and in `backend/.env` for local use.
 
 An account with the same email is linked. If that email was never confirmed, linking removes the account's password, because whoever chose it did not prove they own the email.
 
@@ -103,7 +118,7 @@ An account with the same email is linked. If that email was never confirmed, lin
 This needs a paid Apple Developer account. Under [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list):
 
 1. Create an App ID with Sign in with Apple enabled.
-2. Create a Services ID, enable Sign in with Apple on it, and configure it with the domain `alpha-ducation-frontend.mumerfarooqlaghari.workers.dev` and the return URL `https://alpha-ducation-frontend.mumerfarooqlaghari.workers.dev/auth/apple/callback`.
+2. Create a Services ID, enable Sign in with Apple on it, and configure it with the domain `alpha-ducation-frontend.mumerfarooqlaghari.workers.dev` and the return URL `https://alpha-ducation-frontend.mumerfarooqlaghari.workers.dev/auth/apple/callback`. Add the instructor site the same way: domain `alpha-ducation-instructor.mumerfarooqlaghari.workers.dev`, return URL `https://alpha-ducation-instructor.mumerfarooqlaghari.workers.dev/auth/apple/callback`.
 3. Create a key with Sign in with Apple enabled, and download its `.p8` file. Apple allows one download.
 
 Then set the four secrets on the API's Worker. `ClientId` is the Services ID, and `PrivateKey` is the contents of the `.p8` file. Apple does not accept `localhost`, so a real sign-in only works on the deployed site.
