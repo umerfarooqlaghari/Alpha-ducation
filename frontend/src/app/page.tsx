@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { connection } from "next/server";
+import { Suspense } from "react";
 import { CourseBrowser } from "@/components/course-browser";
 import { CourseCover } from "@/components/course-cover";
-import { sampleCourses } from "@/lib/courses";
+import { getCatalogue } from "@/lib/catalogue";
 import { INSTRUCTOR_SITE } from "@/lib/sites";
 
 export default function Home() {
@@ -17,7 +19,7 @@ export default function Home() {
               Watch the video lessons, test yourself with quizzes, and get a
               certificate in your name when you finish.
             </p>
-            <Link href="/signup" className="btn btn-primary min-h-13 px-7 text-lg">
+            <Link href="#courses" className="btn btn-primary min-h-13 px-7 text-lg">
               Start learning
             </Link>
           </div>
@@ -36,11 +38,13 @@ export default function Home() {
           <div>
             <h2 className="text-3xl">Explore our courses</h2>
             <p className="mt-2 text-muted">
-              These are samples that show how courses will look. The first real
-              courses are being prepared.
+              Free courses from universities, companies and open source teams.
+              Start any of them now, no account needed.
             </p>
           </div>
-          <CourseBrowser courses={sampleCourses} />
+          <Suspense fallback={<p className="min-h-96 text-muted">Loading courses…</p>}>
+            <Courses />
+          </Suspense>
         </div>
       </section>
 
@@ -60,4 +64,17 @@ export default function Home() {
       </section>
     </>
   );
+}
+
+async function Courses() {
+  await connection();
+  const courses = await getCatalogue();
+  if (!courses) {
+    return (
+      <p className="rounded-xl bg-peach p-6">
+        We can&apos;t load the courses right now. Try again in a minute.
+      </p>
+    );
+  }
+  return <CourseBrowser courses={courses} />;
 }

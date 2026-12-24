@@ -1,10 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { categories, type Category, type Course } from "@/lib/courses";
+import { categories, type Category, type CourseSummary } from "@/lib/courses";
 import { CourseCard } from "./course-card";
 
-export function CourseBrowser({ courses }: { courses: Course[] }) {
+export function CourseBrowser({ courses }: { courses: CourseSummary[] }) {
   const [category, setCategory] = useState<Category | "All">("All");
 
   return (
@@ -32,9 +32,9 @@ export function CourseBrowser({ courses }: { courses: Course[] }) {
           .map((course, index) => (
             // The category in the key makes the cards settle in again after each filter.
             <li
-              key={`${category} ${course.title}`}
+              key={`${category} ${course.id}`}
               className="animate-settle"
-              style={{ animationDelay: `${index * 45}ms` }}
+              style={{ animationDelay: `${Math.min(index, 8) * 45}ms` }}
             >
               <CourseCard course={course} />
             </li>

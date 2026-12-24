@@ -14,7 +14,7 @@ public class Lecture
     [MaxLength(150)]
     public string Title { get; set; } = string.Empty;
 
-    [MaxLength(20000)]
+    /// <summary>Plain text. Lectures of library courses hold HTML instead, which our own build script made safe.</summary>
     public string Notes { get; set; } = string.Empty;
 
     // shortcut: a link to a video hosted elsewhere, add the storage key of an uploaded video when uploads are built

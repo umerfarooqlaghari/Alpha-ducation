@@ -7,6 +7,7 @@ Monorepo containing the .NET 8 Web API backend and Next.js (TypeScript, ESLint, 
 ```text
 Alpha-ducation/
 ├── backend/    # .NET 8 Web API (EF Core on Postgres, ASP.NET Core Identity, JWT, Cloudflare D1/R2/Queues, Upstash Redis)
+├── library/    # Script that turns open courses into the files in backend/Library
 ├── backend.Tests/  # API tests (xUnit, needs a Postgres server)
 ├── frontend/   # Next.js (TypeScript, ESLint, Tailwind CSS, App Router) — port 3000
 ├── instructor/ # Next.js (TypeScript, ESLint, Tailwind CSS, App Router) — port 3002
@@ -35,7 +36,7 @@ Copy `.env.example` to `.env` (gitignored) and fill in your credentials. The `ap
   - Optional. `ICloudflareD1Service` queries D1 via Cloudflare's REST API; user accounts do not use it.
 - **Cloudflare R2**: `Cloudflare__R2__AccessKeyId`, `Cloudflare__R2__SecretAccessKey`, `Cloudflare__R2__BucketName`, `Cloudflare__R2__PublicUrl`
 - **Cloudflare Queues**: `Cloudflare__Queue__QueueId` (or `Cloudflare__Queue__ProducerWorkerUrl` + `Cloudflare__Queue__ProducerSecret`)
-- **Upstash Redis**: `UpstashRedis__ConnectionString` (falls back to in-memory distributed cache locally if unset)
+- **Upstash Redis**: `UpstashRedis__ConnectionString`. Paste the `rediss://` address from the database's page on Upstash. Without it the API caches in its own memory. `/api/health` says `connected` when it works.
 
 Run the API:
 
@@ -110,7 +111,21 @@ To try an app in Cloudflare's runtime on your computer, run `npm run preview` in
 | `https://admin.edlumio.com` | `alpha-ducation-admin` |
 | `https://api.edlumio.com` | `alpha-ducation` |
 
-These are set in Cloudflare under each Worker's Domains settings, not in `wrangler.jsonc`: adding `routes` there would switch off the `workers.dev` addresses, which still work. `www.edlumio.com` redirects to `edlumio.com` through a redirect rule on the domain.
+`https://cdn.edlumio.com` is also `alpha-ducation`. Its two addresses are in `backend/wrangler.jsonc`, with `workers_dev` on so that its `workers.dev` address still works. The other addresses are set in Cloudflare under each Worker's Domains settings. `www.edlumio.com` redirects to `edlumio.com` through a redirect rule on the domain.
+
+## Course library
+
+`backend/Library` holds 50 open courses that anyone can read at `/courses/<id>` on the student site. The API copies new and changed files into the database each time it starts.
+
+`library/courses.mjs` lists the courses, their licences and where their text comes from. To bring in newer text, clone each course's repository as `owner_name` into one folder, then:
+
+```bash
+cd library
+npm install
+node build.mjs <that folder>
+```
+
+Pictures come from `cdn.edlumio.com`, which the Worker in `backend/src` answers. It fetches a picture from its source once, shrinks it, and keeps it in the `course-outlines` R2 bucket. The same Worker keeps the catalogue's answers at Cloudflare, so readers don't wait while the API wakes up. A changed course can take five minutes to show.
 
 ## Invite emails
 
