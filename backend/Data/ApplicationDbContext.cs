@@ -13,6 +13,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
     }
 
     public DbSet<InstructorProfile> InstructorProfiles => Set<InstructorProfile>();
+    public DbSet<Course> Courses => Set<Course>();
+    public DbSet<Lecture> Lectures => Set<Lecture>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -27,6 +29,13 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
             .HasOne(p => p.User)
             .WithOne()
             .HasForeignKey<InstructorProfile>(p => p.UserId);
+
+        // Deleting an account must not silently take its courses with it.
+        builder.Entity<Course>()
+            .HasOne(c => c.Instructor)
+            .WithMany()
+            .HasForeignKey(c => c.InstructorId)
+            .OnDelete(DeleteBehavior.Restrict);
 
         // Fixed values, so that later migrations don't see this row as changed.
         builder.Entity<IdentityRole>().HasData(new IdentityRole

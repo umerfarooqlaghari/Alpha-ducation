@@ -9,8 +9,8 @@ export default function Home() {
           Teach what you know on <Swash>Alpha Education</Swash>
         </h1>
         <p className="max-w-xl text-lg">
-          Create your instructor account and profile now. Course, lecture and
-          class tools are being added next.
+          Create your instructor account, build your courses and add lectures.
+          Class tools are being added next.
         </p>
         <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
           <Link href="/signup" className="btn h-12 bg-ink px-7 text-lg text-white hover:bg-brand-dark">

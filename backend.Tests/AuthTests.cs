@@ -12,23 +12,12 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
-using Npgsql;
 using Xunit;
 
 namespace AlphaDucation.Api.Tests;
 
-public sealed class AuthTests : IAsyncLifetime
+public sealed class AuthTests : ApiTest
 {
-    // Each test gets its own new, empty database on this server, dropped afterwards.
-    private static readonly string Server = Environment.GetEnvironmentVariable("TEST_POSTGRES")
-        ?? "Host=localhost;Port=5432;Username=postgres;Password=postgres";
-
-    private readonly string _database = $"alphaducation_test_{Guid.NewGuid():N}";
-
-    public Task InitializeAsync() => ExecuteAsync($"CREATE DATABASE {_database}");
-
-    public Task DisposeAsync() => ExecuteAsync($"DROP DATABASE {_database} WITH (FORCE)");
-
     [Fact]
     public async Task User_can_sign_up_then_log_in_on_an_empty_database()
     {
@@ -270,13 +259,6 @@ public sealed class AuthTests : IAsyncLifetime
         Assert.Equal(["Instructor"], me.GetProperty("roles").EnumerateArray().Select(role => role.GetString()));
     }
 
-    private static async Task UseToken(HttpClient client, HttpResponseMessage response)
-    {
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        var token = (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("token").GetString();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-    }
-
     [Theory]
     [InlineData("")]
     [InlineData("too-short")]
@@ -290,11 +272,9 @@ public sealed class AuthTests : IAsyncLifetime
     }
 
     private WebApplicationFactory<Program> CreateApp(string jwtKey, HttpMessageHandler? google = null, FakeApple? apple = null) =>
-        new WebApplicationFactory<Program>().WithWebHostBuilder(host =>
+        CreateApp(host =>
         {
-            host.UseSetting("ConnectionStrings:DefaultConnection", $"{Server};Database={_database}");
             host.UseSetting("Jwt:Key", jwtKey);
-            host.UseSetting("UpstashRedis:ConnectionString", "");
             host.UseSetting("OAuth:Google:ClientId", google is null ? "" : "test-client");
             host.UseSetting("OAuth:Google:ClientSecret", google is null ? "" : "test-secret");
             if (google is not null)
@@ -314,12 +294,4 @@ public sealed class AuthTests : IAsyncLifetime
                     .ConfigurePrimaryHttpMessageHandler(() => apple));
             }
         });
-
-    private static async Task ExecuteAsync(string sql)
-    {
-        await using var connection = new NpgsqlConnection($"{Server};Database=postgres");
-        await connection.OpenAsync();
-        await using var command = new NpgsqlCommand(sql, connection);
-        await command.ExecuteNonQueryAsync();
-    }
 }
