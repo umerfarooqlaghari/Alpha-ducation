@@ -95,19 +95,30 @@ The apps run as Cloudflare Workers through [OpenNext](https://opennext.js.org/cl
 | Root directory | `frontend` | `instructor` | `admin` |
 | Build command | `npx opennextjs-cloudflare build` | `npx opennextjs-cloudflare build` | `npx opennextjs-cloudflare build` |
 | Deploy command | `npx opennextjs-cloudflare deploy` | `npx opennextjs-cloudflare deploy` | `npx opennextjs-cloudflare deploy` |
-| Build variable `NEXT_PUBLIC_API_URL` | the API address, ending in `/api` | the API address, ending in `/api` | the API address, ending in `/api` |
+| Build variable `NEXT_PUBLIC_API_URL` | `https://api.edlumio.com/api` | `https://api.edlumio.com/api` | `https://api.edlumio.com/api` |
 
 `NEXT_PUBLIC_API_URL` must be a build variable, not a runtime one, because Next.js fixes it at build time. Each push to `main` then deploys all of them.
 
 To try an app in Cloudflare's runtime on your computer, run `npm run preview` in its folder. This needs Node.js 22.19 or later.
 
+## Addresses
+
+| Address | Worker |
+| --- | --- |
+| `https://edlumio.com` | `alpha-ducation-frontend` |
+| `https://teach.edlumio.com` | `alpha-ducation-instructor` |
+| `https://admin.edlumio.com` | `alpha-ducation-admin` |
+| `https://api.edlumio.com` | `alpha-ducation` |
+
+These are set in Cloudflare under each Worker's Domains settings, not in `wrangler.jsonc`: adding `routes` there would switch off the `workers.dev` addresses, which still work. `www.edlumio.com` redirects to `edlumio.com` through a redirect rule on the domain.
+
 ## Invite emails
 
 Instructors invite students to a class by email, sent through [Resend](https://resend.com).
 
-1. In Resend, add a domain you own and create the DNS records it lists at the company that manages the domain's DNS.
+1. In Resend, add the domain `edlumio.com` and create the DNS records it lists in Cloudflare, which manages the domain's DNS.
 2. Create an API key with sending access.
-3. Set `Resend__ApiKey` and `Resend__From` on the API's Worker, `alpha-ducation`. `Resend__From` is the sender, such as `Alpha Education <invites@your-domain.example>`, on the domain from step 1.
+3. Set `Resend__ApiKey` and `Resend__From` on the API's Worker, `alpha-ducation`. `Resend__From` is the sender, such as `Alpha Education <invites@edlumio.com>`, on the domain from step 1.
 
 Each instructor can send 100 invite emails a day. Invite links lead to the student site at `StudentSiteUrl` in `backend/appsettings.Production.json`; change it when that site moves to another address.
 
@@ -115,6 +126,8 @@ Each instructor can send 100 invite emails a day. Invite links lead to the stude
 
 In [Google Auth Platform > Clients](https://console.developers.google.com/auth/clients), create a client of type "Web application" with these authorised redirect URIs:
 
+- `https://edlumio.com/auth/google/callback`
+- `https://teach.edlumio.com/auth/google/callback`
 - `https://alpha-ducation-frontend.mumerfarooqlaghari.workers.dev/auth/google/callback`
 - `http://localhost:3000/auth/google/callback`
 - `https://alpha-ducation-instructor.mumerfarooqlaghari.workers.dev/auth/google/callback`
@@ -129,7 +142,11 @@ An account with the same email is linked. If that email was never confirmed, lin
 This needs a paid Apple Developer account. Under [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list):
 
 1. Create an App ID with Sign in with Apple enabled.
-2. Create a Services ID, enable Sign in with Apple on it, and configure it with the domain `alpha-ducation-frontend.mumerfarooqlaghari.workers.dev` and the return URL `https://alpha-ducation-frontend.mumerfarooqlaghari.workers.dev/auth/apple/callback`. Add the instructor site the same way: domain `alpha-ducation-instructor.mumerfarooqlaghari.workers.dev`, return URL `https://alpha-ducation-instructor.mumerfarooqlaghari.workers.dev/auth/apple/callback`.
+2. Create a Services ID, enable Sign in with Apple on it, and configure it with these domains and return URLs:
+   - `edlumio.com`, `https://edlumio.com/auth/apple/callback`
+   - `teach.edlumio.com`, `https://teach.edlumio.com/auth/apple/callback`
+   - `alpha-ducation-frontend.mumerfarooqlaghari.workers.dev`, `https://alpha-ducation-frontend.mumerfarooqlaghari.workers.dev/auth/apple/callback`
+   - `alpha-ducation-instructor.mumerfarooqlaghari.workers.dev`, `https://alpha-ducation-instructor.mumerfarooqlaghari.workers.dev/auth/apple/callback`
 3. Create a key with Sign in with Apple enabled, and download its `.p8` file. Apple allows one download.
 
 Then set the four secrets on the API's Worker. `ClientId` is the Services ID, and `PrivateKey` is the contents of the `.p8` file. Apple does not accept `localhost`, so a real sign-in only works on the deployed site.
