@@ -4,11 +4,13 @@ WORKDIR /src
 
 # Restore dependencies first for better layer caching
 COPY AlphaDucation.Api.csproj ./
-RUN dotnet restore AlphaDucation.Api.csproj
+RUN dotnet restore AlphaDucation.Api.csproj -r linux-x64 -p:PublishReadyToRun=true
 
 # Copy source and publish release build
 COPY . ./
-RUN dotnet publish AlphaDucation.Api.csproj -c Release -o /app/publish /p:UseAppHost=false
+# ReadyToRun compiles the code here. Otherwise the small server does it while people wait, each time it wakes up.
+RUN dotnet publish AlphaDucation.Api.csproj -c Release -o /app/publish --no-restore \
+    -r linux-x64 --self-contained false -p:PublishReadyToRun=true -p:UseAppHost=false
 
 # Runtime stage
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final

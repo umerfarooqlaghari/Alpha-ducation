@@ -32,6 +32,8 @@
     {
       "class_name": "DotnetBackend",
       "image": "./Dockerfile",
+      // 1/4 CPU and 1 GiB. On the smallest size the API took about 30 seconds to wake up, and the sites wait 15.
+      "instance_type": "basic",
       "max_instances": 3
     }
   ],
