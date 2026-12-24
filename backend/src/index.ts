@@ -19,6 +19,7 @@ export interface Env {
 
   // Apple sign-in
   OAuth__Apple__TeamID?: string;
+  OAuth__Apple__TeamId?: string;
   OAuth__Apple__ClientId?: string;
   OAuth__Apple__KeyId?: string;
   OAuth__Apple__PrivateKey?: string;
@@ -62,7 +63,9 @@ const FORWARDED_ENV_KEYS = [
   "Jwt__ExpiryMinutes",
   "OAuth__Google__ClientId",
   "OAuth__Google__ClientSecret",
+  // Names are case-sensitive here but not in the API, so accept both spellings.
   "OAuth__Apple__TeamID",
+  "OAuth__Apple__TeamId",
   "OAuth__Apple__ClientId",
   "OAuth__Apple__KeyId",
   "OAuth__Apple__PrivateKey",
