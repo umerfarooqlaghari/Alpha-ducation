@@ -23,6 +23,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.Configure<CloudflareOptions>(builder.Configuration.GetSection(CloudflareOptions.SectionName));
 builder.Services.Configure<UpstashRedisOptions>(builder.Configuration.GetSection(UpstashRedisOptions.SectionName));
 builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection(JwtOptions.SectionName));
+builder.Services.Configure<GoogleOptions>(builder.Configuration.GetSection(GoogleOptions.SectionName));
 
 // Database: EF Core with Postgres
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
@@ -97,6 +98,7 @@ else
 // Cloud & application services
 builder.Services.AddHttpClient<ICloudflareD1Service, CloudflareD1Service>();
 builder.Services.AddHttpClient<ICloudflareQueueService, CloudflareQueueService>();
+builder.Services.AddHttpClient<IGoogleSignInService, GoogleSignInService>();
 builder.Services.AddSingleton<IR2StorageService, R2StorageService>();
 builder.Services.AddScoped<ICacheService, CacheService>();
 builder.Services.AddScoped<ITokenService, TokenService>();

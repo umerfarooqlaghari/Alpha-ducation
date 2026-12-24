@@ -26,6 +26,7 @@ Copy `.env.example` to `.env` (gitignored) and fill in your credentials. The `ap
 
 - **Postgres**: `ConnectionStrings__DefaultConnection`. The value in `.env.example` matches the container above, and a commented line shows the format for PlanetScale. The API creates or updates its tables in this database each time it starts.
 - **JWT key**: `Jwt__Key`, at least 32 characters. The API does not start without it. Generate one with `openssl rand -base64 48`.
+- **Google sign-in**: `OAuth__Google__ClientId`, `OAuth__Google__ClientSecret`. Optional; the button is hidden until both are set. See [Google sign-in](#google-sign-in).
 - **Cloudflare (shared)**: `Cloudflare__AccountId`, `Cloudflare__ApiToken`
 - **Cloudflare D1**: `Cloudflare__D1__DatabaseId`
   - Optional. `ICloudflareD1Service` queries D1 via Cloudflare's REST API; user accounts do not use it.
@@ -52,8 +53,11 @@ dotnet test backend.Tests
 
 ```bash
 cd frontend
+npm install
 npm run dev
 ```
+
+Set `NEXT_PUBLIC_API_URL` to the API address, for example in `frontend/.env`. It defaults to `http://localhost:5050/api` and is fixed at build time, so rebuild after changing it. Only the Next.js server calls the API: it keeps the login token in an HTTP-only cookie that page scripts cannot read.
 
 Runs on `http://localhost:3000`. Environment template: `frontend/.env.example`.
 
@@ -65,3 +69,30 @@ npm run dev
 ```
 
 Runs on `http://localhost:3001`. Environment template: `admin/.env.example`.
+
+## Deploying the frontend and admin to Cloudflare
+
+Both apps run as Cloudflare Workers through [OpenNext](https://opennext.js.org/cloudflare). Connect the repository once for each app under Workers & Pages, with these build settings:
+
+| Setting | Frontend | Admin |
+| --- | --- | --- |
+| Worker name | `alpha-ducation-frontend` | `alpha-ducation-admin` |
+| Root directory | `frontend` | `admin` |
+| Build command | `npx opennextjs-cloudflare build` | `npx opennextjs-cloudflare build` |
+| Deploy command | `npx opennextjs-cloudflare deploy` | `npx opennextjs-cloudflare deploy` |
+| Build variable `NEXT_PUBLIC_API_URL` | the API address, ending in `/api` | the API address, ending in `/api` |
+
+`NEXT_PUBLIC_API_URL` must be a build variable, not a runtime one, because Next.js fixes it at build time. Each push to `main` then deploys both apps.
+
+To try an app in Cloudflare's runtime on your computer, run `npm run preview` in its folder. This needs Node.js 22.19 or later.
+
+## Google sign-in
+
+In [Google Auth Platform > Clients](https://console.developers.google.com/auth/clients), create a client of type "Web application" with these authorised redirect URIs:
+
+- `https://alpha-ducation-frontend.mumerfarooqlaghari.workers.dev/auth/google/callback`
+- `http://localhost:3000/auth/google/callback`
+
+Add one for each other address the student site runs on. Then set `OAuth__Google__ClientId` and `OAuth__Google__ClientSecret` as secrets on the API's Worker, `alpha-ducation`, and in `backend/.env` for local use.
+
+An account with the same email is linked. If that email was never confirmed, linking removes the account's password, because whoever chose it did not prove they own the email.
