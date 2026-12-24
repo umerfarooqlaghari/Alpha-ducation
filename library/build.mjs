@@ -104,6 +104,19 @@ function rewrite({ source, dir, title, images }) {
         properties.alt ??= "";
       }
       if (tagName === "a" && properties.href && !String(properties.href).startsWith("#")) {
+        const link = String(properties.href);
+        let own = source.lessonUrl?.(link, resolve);
+        // Hugging Face writes links from the folder that the lesson is in.
+        if (!own && source.lessonUrl && !/^(\/|#|\w+:)/.test(link)) own = source.lessonUrl(`https://github.com/${source.repo}/blob/main/${resolve(link)}${link.includes("#") ? `#${link.split("#")[1]}` : ""}`, resolve);
+        // It may also be a lesson of another course that we have.
+        if (!own) {
+          const full = source.link?.(link) ?? link;
+          if (/^https?:/.test(full)) own ??= allLinks.map((find) => find(full, resolve)).find(Boolean);
+        }
+        if (own) {
+          properties.href = own;
+          return;
+        }
         let href = source.link?.(String(properties.href)) ?? String(properties.href);
         if (!/^(https?:|mailto:)/.test(href)) {
           const file = source.files ? resolve(href) : "";
@@ -141,6 +154,51 @@ function toHtml(markdown, options) {
       .use(rehypeStringify)
       .processSync(markdown),
   );
+}
+
+/** For each course, what lessonLinks returned. */
+const allLinks = [];
+
+/** Finds the lesson that a link points to, so that it opens on Edlumio and not on the original site. */
+function lessonLinks(course, source, lessons) {
+  const id = new Map();
+  for (const { file, also = [] } of lessons) {
+    for (const f of [file, ...also]) id.set(f.toLowerCase(), uuid(`${course.slug} ${file}`));
+  }
+  const page = new URL(course.url);
+  return (link, resolve) => {
+    const [address, hash = ""] = link.split("#");
+    if (!address) return null;
+    let target = address;
+    try {
+      const full = (source.link?.(address) ?? address).split("?")[0]
+        .replace(/^https:\/\/huggingface\.co\/(?:course|learn\/nlp-course)\//, "https://huggingface.co/learn/llm-course/");
+      if (/^https?:/.test(full)) {
+        const { host, pathname } = new URL(full);
+        const git = pathname.match(/^\/([^/]+\/[^/]+)\/(?:blob|tree)\/[^/]+\/(.+)$/);
+        if (host === "github.com" && git && git[1].toLowerCase() === course.repo.toLowerCase()) target = decodeURI(git[2]);
+        else if (course.format === "webdev" && host === "web.dev") target = `src/site/content/en${pathname}`;
+        else if (host === page.host && host !== "github.com") {
+          const base = page.pathname.replace(/\/$/, "");
+          if (!pathname.startsWith(`${base}/`)) return null;
+          const root = { huggingface: `${course.path}/`, carpentries: "episodes/", mdbook: "src/", mkdocs: "courses/" }[course.format] ?? "";
+          target = root + decodeURI(pathname.slice(base.length + 1)).replace(/^en\//, "");
+        } else return null;
+      } else target = resolve(address);
+    } catch {
+      return null;
+    }
+    const path = target.toLowerCase().replace(/\/$/, "").replace(/\.html$/, "");
+    const folder = `${path.replace(/\/?(readme|index)\.md$/, "")}/`;
+    const ending = `/${path.split("/").slice(-2).join("/")}`;
+    const files = [...id.keys()];
+    const found = ["", ".md", ".mdx", ".rmd", "/index.md", "/readme.md"].map((end) => id.get(path + end)).find(Boolean)
+      // A link to a whole chapter opens its first lesson.
+      ?? id.get(folder.length > 1 && !source.files.has(target) || /(readme|index)\.md$/.test(path) ? files.find((f) => folder !== "/" && f.startsWith(folder)) : undefined)
+      // A few links in the originals have the wrong folder in front.
+      ?? id.get(source.files.has(target) || !/\.md$/.test(path) || files.filter((f) => f.endsWith(ending)).length !== 1 ? undefined : files.find((f) => f.endsWith(ending)));
+    return found ? `/courses/${uuid(course.slug)}?lecture=${found}${hash && `#${hash}`}` : null;
+  };
 }
 
 // ---------------------------------------------------------------- The formats
@@ -286,6 +344,7 @@ const formats = {
       else {
         // The pages of one section are slides, so they make one lesson together.
         const lesson = lessons.at(-1);
+        (lesson.also ??= []).push(`src/${file}`);
         lesson.text += `\n\n${page.replace(/^(#+) /m, "## ")}`;
       }
     }
@@ -371,6 +430,22 @@ const index = [];
 const sources = new Set();
 const images = new Set();
 
+// Every course is read before any is converted, because lessons link to each other's courses.
+const loaded = new Map();
+for (const course of courses.filter((c) => c.format !== "links")) {
+  const root = path.join(clones, course.repo.replace("/", "_"));
+  const git = (...args) => execFileSync("git", ["-C", root, "-c", "core.quotePath=false", ...args], { encoding: "utf8", maxBuffer: 1 << 28 });
+  const source = { repo: course.repo, commit: git("rev-parse", "HEAD").trim(), files: new Set(git("ls-tree", "-r", "--name-only", "HEAD").split("\n")), root };
+  source.read = (file) => (fs.existsSync(path.join(root, file)) ? fs.readFileSync(path.join(root, file), "utf8") : git("show", `HEAD:${file}`));
+  if (course.format === "webdev") source.link = (href) => (href.startsWith("/") ? `https://web.dev${href}` : href);
+  if (course.format === "huggingface") source.link = (href) => (href.startsWith("/") ? `https://huggingface.co${href}` : href.startsWith("http") ? href : new URL(href, `${course.url}/`).href);
+  if (course.format === "carpentries") source.link = (href) => (/^[\w./-]+\.(md|html)/.test(href) ? new URL(href.replace(/^(\.\.\/)*(episodes|learners)\//, "").replace(/\.md/, ".html"), course.url).href : href);
+  const found = formats[course.format](course, source);
+  source.lessonUrl = lessonLinks(course, source, found);
+  allLinks.push(source.lessonUrl);
+  loaded.set(course, { source, found });
+}
+
 for (const course of courses) {
   const { slug, title, category, provider, licence, url, description } = course;
   let lessons;
@@ -381,17 +456,9 @@ for (const course of courses) {
       notes: `<p>You read this lesson on the original site of “${escape(title)}”. It opens in a new tab.</p><p><a class="btn btn-primary" href="${escape(link)}" target="_blank" rel="noopener noreferrer">Open the lesson</a></p>`,
     }));
   } else {
-    const root = path.join(clones, course.repo.replace("/", "_"));
-    const git = (...args) => execFileSync("git", ["-C", root, "-c", "core.quotePath=false", ...args], { encoding: "utf8", maxBuffer: 1 << 28 });
-    const source = { repo: course.repo, commit: git("rev-parse", "HEAD").trim(), files: new Set(git("ls-tree", "-r", "--name-only", "HEAD").split("\n")), root };
-    source.read = (file) => (fs.existsSync(path.join(root, file)) ? fs.readFileSync(path.join(root, file), "utf8") : git("show", `HEAD:${file}`));
-    if (course.format === "webdev") {
-      source.link = (href) => (href.startsWith("/") ? `https://web.dev${href}` : href);
-    }
-    if (course.format === "huggingface") source.link = (href) => (href.startsWith("/") ? `https://huggingface.co${href}` : href.startsWith("http") ? href : new URL(href, `${url}/`).href);
-    if (course.format === "carpentries") source.link = (href) => (/^[\w./-]+\.(md|html)/.test(href) ? new URL(href.replace(/^(\.\.\/)*(episodes|learners)\//, "").replace(/\.md/, ".html"), url).href : href);
+    const { source, found } = loaded.get(course);
     sources.add(`gh/${course.repo}/${source.commit}/`);
-    lessons = formats[course.format](course, source).map(({ file, title: name, text, videoUrl }) => ({
+    lessons = found.map(({ file, title: name, text, videoUrl }) => ({
       key: file,
       title: name,
       videoUrl,
