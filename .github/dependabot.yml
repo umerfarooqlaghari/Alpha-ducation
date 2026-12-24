@@ -1,0 +1,19 @@
+# Opens a pull request when a dependency has an update.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories: ["/frontend", "/instructor", "/admin", "/backend", "/library"]
+    schedule: { interval: weekly }
+    groups:
+      npm: { patterns: ["*"] }
+  - package-ecosystem: nuget
+    directories: ["/backend", "/backend.Tests"]
+    schedule: { interval: weekly }
+    groups:
+      nuget: { patterns: ["*"] }
+  - package-ecosystem: docker
+    directory: /backend
+    schedule: { interval: weekly }
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }

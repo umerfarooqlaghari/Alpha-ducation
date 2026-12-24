@@ -1,8 +1,9 @@
 import { Container, getContainer } from "@cloudflare/containers";
 import { isCatalogue, serveCatalogue } from "./catalogue-cache";
 import { serveImage } from "./images";
+import { refuse, type Limits } from "./limit";
 
-export interface Env {
+export interface Env extends Limits {
   DOTNET_BACKEND: DurableObjectNamespace<DotnetBackend>;
   /** Holds the library's pictures. */
   COURSE_FILES: R2Bucket;
@@ -126,7 +127,19 @@ export default {
     // Routes requests to the container instance; switch to getRandom(env.DOTNET_BACKEND, 3)
     // when scaling statelessly across multiple container instances.
     const container = getContainer(env.DOTNET_BACKEND);
-    if (isCatalogue(request)) return serveCatalogue(request, ctx, (r) => container.fetch(r));
-    return container.fetch(request);
+    const refused = await refuse(request, env);
+    if (refused) return refused;
+
+    const answer = isCatalogue(request)
+      ? await serveCatalogue(request, ctx, (r) => container.fetch(r))
+      : await container.fetch(request);
+    const response = new Response(answer.body, answer);
+    response.headers.set("Strict-Transport-Security", "max-age=31536000");
+    response.headers.set("X-Content-Type-Options", "nosniff");
+    // The API only sends data, so nothing in an answer may run or be shown in a frame.
+    response.headers.set("Content-Security-Policy", "default-src 'none'; frame-ancestors 'none'");
+    // Answers for one person must not stay in a shared cache. The catalogue says for itself that it may.
+    if (!response.headers.has("Cache-Control")) response.headers.set("Cache-Control", "no-store");
+    return response;
   },
 } satisfies ExportedHandler<Env>;

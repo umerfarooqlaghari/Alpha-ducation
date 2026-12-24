@@ -7,6 +7,11 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   // Keeps variables set in the Cloudflare dashboard when deploying.
   "keep_vars": true,
+  // How often one visitor may try, used in src/lib/limit.ts.
+  "ratelimits": [
+    { "name": "LOGIN_LIMIT", "namespace_id": "7001", "simple": { "limit": 10, "period": 60 } },
+    { "name": "REQUEST_LIMIT", "namespace_id": "7002", "simple": { "limit": 120, "period": 60 } }
+  ],
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"

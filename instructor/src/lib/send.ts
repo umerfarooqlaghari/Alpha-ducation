@@ -1,5 +1,6 @@
 import "server-only";
 import { redirect, unstable_rethrow } from "next/navigation";
+import { allowed, TOO_MANY } from "@/lib/limit";
 import { callApiAsUser } from "@/lib/session";
 
 export const text = (form: FormData, name: string) =>
@@ -11,6 +12,7 @@ export async function send(
   path: string,
   body?: object,
 ): Promise<{ id?: string; error?: string }> {
+  if (!(await allowed("REQUEST_LIMIT"))) return { error: TOO_MANY };
   try {
     const response = await callApiAsUser(path, {
       method,

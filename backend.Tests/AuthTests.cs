@@ -87,12 +87,40 @@ public sealed class AuthTests : ApiTest
         var credentials = new { email = "student@example.com", password = "Passw0rd1", fullName = "Test Student" };
         var register = await client.PostAsJsonAsync("/api/auth/register", credentials);
 
+        var stranger = app.CreateClient();
+        await UseToken(stranger, await stranger.PostAsJsonAsync("/api/auth/login", credentials));
+        Assert.Equal(HttpStatusCode.OK, (await stranger.GetAsync("/api/auth/me")).StatusCode);
+
         var google = await GoogleSignIn(client);
 
+        // Logins from before the owner proved that it's their address end at once, not when they expire.
+        Assert.Equal(HttpStatusCode.Unauthorized, (await stranger.GetAsync("/api/auth/me")).StatusCode);
         Assert.Equal(await UserId(register), await UserId(google));
         var login = await client.PostAsJsonAsync("/api/auth/login", credentials);
         Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
     }
+
+    [Fact]
+    public async Task Refuses_input_that_is_far_too_long()
+    {
+        await using var app = CreateApp("test-only-key-that-is-at-least-32-chars");
+        var client = app.CreateClient();
+
+        var response = await client.PostAsJsonAsync("/api/auth/register", new { email = "a@example.com", password = "Passw0rd1", fullName = new string('x', 201) });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Theory]
+    [InlineData("Web apps, Monday 6 p.m.", true)]
+    [InlineData("Dr. Sara O'Neil", true)]
+    [InlineData("ویب ڈویلپمنٹ", true)]
+    [InlineData("Your account is locked: evil.example/login", false)]
+    [InlineData("Visit www.evil", false)]
+    [InlineData("Class\nClick here", false)]
+    [InlineData("write to me@evil", false)]
+    public void Names_in_invite_emails_carry_no_links(string name, bool shown) =>
+        Assert.Equal(shown ? name : "a class", InviteEmailService.SafeName(name, "a class"));
 
     [Theory]
     [InlineData("nonce")]
