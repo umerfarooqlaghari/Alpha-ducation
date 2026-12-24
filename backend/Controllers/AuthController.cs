@@ -116,11 +116,9 @@ public sealed class AuthController : ControllerBase
     public async Task<IActionResult> SendConfirmation([FromBody] SendConfirmationRequest request)
     {
         var user = (await _userManager.GetUserAsync(User))!;
-        if (!user.EmailConfirmed)
-        {
-            await SendConfirmationAsync(user, request.Teaching);
-        }
-        return NoContent();
+        return user.EmailConfirmed || await SendConfirmationAsync(user, request.Teaching)
+            ? NoContent()
+            : StatusCode(StatusCodes.Status503ServiceUnavailable);
     }
 
     /// <summary>
@@ -187,7 +185,7 @@ public sealed class AuthController : ControllerBase
         return await LoggedInAsync(user);
     }
 
-    private Task SendConfirmationAsync(ApplicationUser user, bool teaching) =>
+    private Task<bool> SendConfirmationAsync(ApplicationUser user, bool teaching) =>
         SendLinkAsync(user, EmailPurpose.Confirm, TimeSpan.FromDays(3), teaching, "confirm", link =>
             new Email(user.Email!, "Confirm your email for Edlumio", $"""
                 Welcome to Edlumio. Confirm that this is your email address:
@@ -198,18 +196,24 @@ public sealed class AuthController : ControllerBase
                 If you didn't make an account, ignore this email.
                 """));
 
-    private async Task SendLinkAsync(ApplicationUser user, string purpose, TimeSpan lifetime, bool teaching, string page, Func<string, Email> write)
+    /// <summary>False when the email couldn't be sent.</summary>
+    private async Task<bool> SendLinkAsync(ApplicationUser user, string purpose, TimeSpan lifetime, bool teaching, string page, Func<string, Email> write)
     {
         // One a minute, so that nobody can fill someone's inbox.
         var key = $"email:{purpose}:{user.Id}";
         if (await _cache.GetAsync<bool>(key))
         {
-            return;
+            return true;
         }
         await _cache.SetAsync(key, true, TimeSpan.FromMinutes(1));
 
         var site = _configuration[teaching ? "InstructorSiteUrl" : "StudentSiteUrl"];
-        await _email.SendAsync(write($"{site}/{page}?token={_tokenService.CreateEmailToken(user, purpose, lifetime)}"));
+        var sent = await _email.SendAsync(write($"{site}/{page}?token={_tokenService.CreateEmailToken(user, purpose, lifetime)}"));
+        if (sent.Count == 0)
+        {
+            await _cache.RemoveAsync(key);
+        }
+        return sent.Count > 0;
     }
 
     [HttpGet("google")]

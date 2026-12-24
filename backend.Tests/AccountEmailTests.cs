@@ -98,7 +98,14 @@ public sealed class AccountEmailTests : ApiTest
     [Fact]
     public async Task Signing_up_works_while_email_is_down()
     {
-        await using var app = CreateApp(new FakeEmail { Fails = true }.Use);
-        await Register(app.CreateClient(), "ada@example.com");
+        var email = new FakeEmail { Fails = true };
+        await using var app = CreateApp(email.Use);
+        var client = app.CreateClient();
+        await Register(client, "ada@example.com");
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, (await client.PostAsJsonAsync("/api/auth/send-confirmation", new { teaching = false })).StatusCode);
+
+        email.Fails = false;
+        await Succeeds(client.PostAsJsonAsync("/api/auth/send-confirmation", new { teaching = false }));
+        Assert.Single(email.Sent);
     }
 }

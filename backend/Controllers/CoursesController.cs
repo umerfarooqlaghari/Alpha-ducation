@@ -159,7 +159,7 @@ public sealed class CoursesController : ControllerBase
 
         if (!await _db.Users.AnyAsync(u => u.Id == UserId && u.EmailConfirmed))
         {
-            return Refuse("Confirm your email address first, with the link we sent you.");
+            return Refuse("Confirm your email address first. Use “Email me the link” at the top of the page.");
         }
 
         var profile = (await _db.InstructorProfiles.FindAsync(UserId))!;

@@ -10,6 +10,7 @@ export type User = {
   id: string;
   email: string;
   fullName: string;
+  emailConfirmed: boolean;
   isInstructor: boolean;
   /** Approves courses for Edlumio. */
   isReviewer: boolean;
@@ -42,8 +43,8 @@ export const getUser = cache(async (): Promise<User | null> => {
   if (response.status === 401 || response.status === 404) return null;
   if (!response.ok) throw new Error(`/auth/me returned ${response.status}`);
 
-  const { id, email, fullName, roles, isReviewer } = await response.json();
-  return { id, email, fullName, isInstructor: roles.includes("Instructor"), isReviewer: isReviewer === true };
+  const { id, email, fullName, emailConfirmed, roles, isReviewer } = await response.json();
+  return { id, email, fullName, emailConfirmed, isInstructor: roles.includes("Instructor"), isReviewer: isReviewer === true };
 });
 
 /** Sends anyone who can't teach yet to the step they are missing. The API checks the role itself. */
