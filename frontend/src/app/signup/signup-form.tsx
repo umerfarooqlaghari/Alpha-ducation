@@ -60,7 +60,7 @@ export function SignupForm() {
           </p>
         </form>
       </div>
-      <div className="hidden items-center justify-center bg-mist p-10 md:flex">
+      <div className="hidden items-center justify-center bg-marker p-10 md:flex">
         <Certificate name={fullName} />
       </div>
     </div>
