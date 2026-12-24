@@ -46,7 +46,7 @@ public sealed class GoogleSignInService : IGoogleSignInService
             return null;
         }
 
-        var profile = ExternalProfile.FromTokenResponse(body, "https://accounts.google.com", _options.ClientId, nonce);
+        var profile = ExternalProfile.FromTokenResponse(body, ["https://accounts.google.com", "accounts.google.com"], _options.ClientId, nonce);
         if (profile is null)
         {
             _logger.LogWarning("A Google ID token failed its checks.");

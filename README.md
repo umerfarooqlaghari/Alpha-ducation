@@ -27,7 +27,7 @@ Copy `.env.example` to `.env` (gitignored) and fill in your credentials. The `ap
 - **Postgres**: `ConnectionStrings__DefaultConnection`. The value in `.env.example` matches the container above, and a commented line shows the format for PlanetScale. The API creates or updates its tables in this database each time it starts.
 - **JWT key**: `Jwt__Key`, at least 32 characters. The API does not start without it. Generate one with `openssl rand -base64 48`.
 - **Google sign-in**: `OAuth__Google__ClientId`, `OAuth__Google__ClientSecret`. Optional; the button is hidden until both are set. See [Google sign-in](#google-sign-in).
-- **Apple sign-in**: `OAuth__Apple__TeamId`, `OAuth__Apple__ClientId`, `OAuth__Apple__KeyId`, `OAuth__Apple__PrivateKey`. Optional; the button is hidden until all four are set. See [Apple sign-in](#apple-sign-in).
+- **Apple sign-in**: `OAuth__Apple__TeamID`, `OAuth__Apple__ClientId`, `OAuth__Apple__KeyId`, `OAuth__Apple__PrivateKey`. Optional; the button is hidden until all four are set. See [Apple sign-in](#apple-sign-in).
 - **Cloudflare (shared)**: `Cloudflare__AccountId`, `Cloudflare__ApiToken`
 - **Cloudflare D1**: `Cloudflare__D1__DatabaseId`
   - Optional. `ICloudflareD1Service` queries D1 via Cloudflare's REST API; user accounts do not use it.
