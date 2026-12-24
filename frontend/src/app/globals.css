@@ -110,7 +110,7 @@
   }
 
   .page {
-    @apply mx-auto w-full max-w-[75rem] px-4 py-9 sm:px-8;
+    @apply mx-auto w-full max-w-[110rem] px-4 py-9 sm:px-8 xl:px-12;
   }
 
   .nav-link {
@@ -122,6 +122,6 @@
   }
 
   .profile-menu {
-    @apply fixed rounded-xl border border-line bg-white top-16 right-4 left-auto m-0 w-64 p-5 text-ink shadow-[0_12px_32px_rgb(59_24_48/0.18)] open:animate-settle xl:right-[max(1rem,calc(50vw-35.500rem))];
+    @apply fixed rounded-xl border border-line bg-white top-16 right-4 left-auto m-0 w-64 p-5 text-ink shadow-[0_12px_32px_rgb(59_24_48/0.18)] open:animate-settle sm:right-8 xl:right-[max(3rem,calc(50vw-52rem))];
   }
 }

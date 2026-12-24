@@ -3,14 +3,14 @@ import { Suspense } from "react";
 import { logOut } from "@/app/actions";
 import { getUser } from "@/lib/session";
 import { INSTRUCTOR_SITE } from "@/lib/sites";
+import { HeaderSearch } from "./header-search";
 import { Logo } from "./logo";
 import { NavLink } from "./nav-link";
-import { SearchForm } from "./search-form";
 
 export function SiteHeader() {
   return (
     <header className="border-b border-line bg-white">
-      <div className="mx-auto flex max-w-[75rem] flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2.5 sm:gap-x-5 sm:px-8">
+      <div className="mx-auto flex max-w-[110rem] flex-wrap items-center gap-x-2 gap-y-1 px-4 py-2.5 sm:gap-x-5 sm:px-8 xl:px-12">
         <Link href="/" className="rounded-lg py-1">
           <Logo className="h-7 sm:h-9" />
         </Link>
@@ -21,9 +21,7 @@ export function SiteHeader() {
             Teach
           </a>
         </nav>
-        <div className="order-3 w-full md:order-none md:ml-auto md:w-auto md:max-w-sm md:flex-1">
-          <SearchForm />
-        </div>
+        <HeaderSearch />
         <nav aria-label="Account" className="ml-auto flex min-h-11 items-center gap-1 md:ml-0">
           <Suspense>
             <AccountNav />

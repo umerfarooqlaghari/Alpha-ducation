@@ -13,7 +13,7 @@ const covers: Record<Category, Cover> = {
 export function CourseCard({ course }: { course: Course }) {
   return (
     <article className="group flex h-full flex-col gap-3.5">
-      <CourseCover cover={covers[course.category]} className="aspect-16/10 rounded-xl" />
+      <CourseCover cover={covers[course.category]} className="aspect-16/10 rounded-xl xl:aspect-2/1" />
       <div>
         <h3 className="text-[1.1875rem] leading-snug font-bold tracking-tight">{course.title}</h3>
         <p className="mt-1 text-muted">{course.instructor}</p>

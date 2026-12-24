@@ -38,9 +38,9 @@ public sealed class InviteEmailService : IInviteEmailService
         {
             from = _options.From,
             to = invite.Email,
-            subject = "You're invited to a class on Alpha Education",
+            subject = "You're invited to a class on Edlumio",
             text = $"""
-                {instructorName} invited you to the class "{className}" on Alpha Education.
+                {instructorName} invited you to the class "{className}" on Edlumio.
 
                 Join the class: {invite.Link}
 

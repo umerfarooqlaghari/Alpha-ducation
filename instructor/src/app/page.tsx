@@ -4,9 +4,9 @@ import { CourseCover } from "@/components/course-cover";
 export default function Home() {
   return (
     <section className="grid flex-1 bg-[#fff1e8] lg:grid-cols-[1.15fr_1fr]">
-      <div className="flex flex-col items-start justify-center gap-6 px-4 py-14 sm:px-10 lg:py-24 lg:pl-[max(2.5rem,calc(50vw-37.500rem))]">
-        <h1 className="max-w-2xl text-[2.375rem] leading-[1.06] tracking-[-0.035em] sm:text-6xl">
-          Teach what you know on Alpha Education
+      <div className="flex flex-col items-start justify-center gap-6 px-4 py-14 sm:px-10 lg:py-24 xl:px-16">
+        <h1 className="max-w-2xl text-[2.375rem] leading-[1.06] tracking-[-0.035em] sm:text-6xl xl:text-7xl">
+          Teach what you know on Edlumio
         </h1>
         <p className="max-w-lg text-lg text-[#5f4551]">
           Build courses from your lectures, make a class, and invite your

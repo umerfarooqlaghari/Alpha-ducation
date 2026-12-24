@@ -86,7 +86,7 @@ function toFieldErrors(apiErrors: string[] | Record<string, string[]>) {
   // Identity reports email problems twice, because the email is also the username.
   const email = messages.filter((m) => /^(The )?(Email|Username)/.test(m));
   if (email.some((m) => m.includes("already taken"))) {
-    errors.email = "This email already has an Alpha Education account. Log in with it instead: it works here too.";
+    errors.email = "This email already has an Edlumio account. Log in with it instead: it works here too.";
   } else if (email.length > 0) {
     errors.email = "Enter a valid email address.";
   }

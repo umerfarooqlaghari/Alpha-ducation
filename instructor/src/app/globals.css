@@ -110,7 +110,7 @@
   }
 
   .page {
-    @apply mx-auto w-full max-w-[75rem] px-4 py-9 sm:px-8;
+    @apply mx-auto w-full max-w-[110rem] px-4 py-9 sm:px-8 xl:px-12;
   }
 
   .nav-link {
