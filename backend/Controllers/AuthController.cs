@@ -18,6 +18,8 @@ public sealed class AuthController : ControllerBase
     private readonly IGoogleSignInService _google;
     private readonly IAppleSignInService _apple;
     private readonly IConfiguration _configuration;
+    private readonly IEmailService _email;
+    private readonly ICacheService _cache;
     private readonly ILogger<AuthController> _logger;
 
     public AuthController(
@@ -27,6 +29,8 @@ public sealed class AuthController : ControllerBase
         IGoogleSignInService google,
         IAppleSignInService apple,
         IConfiguration configuration,
+        IEmailService email,
+        ICacheService cache,
         ILogger<AuthController> logger)
     {
         _userManager = userManager;
@@ -35,14 +39,22 @@ public sealed class AuthController : ControllerBase
         _google = google;
         _apple = apple;
         _configuration = configuration;
+        _email = email;
+        _cache = cache;
         _logger = logger;
     }
 
     public sealed record RegisterRequest(
         [Required, MaxLength(256)] string Email,
         [Required, MaxLength(128)] string Password,
-        [Required, MaxLength(200)] string FullName);
+        [Required, MaxLength(200)] string FullName,
+        bool Teaching = false);
     public sealed record LoginRequest([Required, MaxLength(256)] string Email, [Required, MaxLength(128)] string Password);
+    /// <summary>Teaching: they came from the instructor site, so the link in the email leads there.</summary>
+    public sealed record SendConfirmationRequest(bool Teaching);
+    public sealed record ConfirmRequest([Required] string Token);
+    public sealed record ForgotRequest([Required, MaxLength(256)] string Email, bool Teaching);
+    public sealed record ResetRequest([Required] string Token, [Required, MaxLength(128)] string Password);
     public sealed record GoogleRequest([Required] string Code, [Required] string RedirectUri, [Required] string Nonce);
 
     /// <summary>Apple gives the name to the browser, and only the first time someone signs in.</summary>
@@ -64,14 +76,8 @@ public sealed class AuthController : ControllerBase
             return BadRequest(new { errors = result.Errors.Select(e => e.Description) });
         }
 
-        var roles = await _userManager.GetRolesAsync(user);
-        var token = _tokenService.CreateToken(user, roles);
-
-        return Ok(new
-        {
-            token,
-            user = new { user.Id, user.Email, user.FullName, roles }
-        });
+        await SendConfirmationAsync(user, request.Teaching);
+        return await LoggedInAsync(user);
     }
 
     [HttpPost("login")]
@@ -90,6 +96,11 @@ public sealed class AuthController : ControllerBase
             return Unauthorized(new { message = "Invalid credentials." });
         }
 
+        return await LoggedInAsync(user);
+    }
+
+    private async Task<IActionResult> LoggedInAsync(ApplicationUser user)
+    {
         var roles = await _userManager.GetRolesAsync(user);
         var token = _tokenService.CreateToken(user, roles);
 
@@ -98,6 +109,107 @@ public sealed class AuthController : ControllerBase
             token,
             user = new { user.Id, user.Email, user.FullName, roles }
         });
+    }
+
+    [Authorize]
+    [HttpPost("send-confirmation")]
+    public async Task<IActionResult> SendConfirmation([FromBody] SendConfirmationRequest request)
+    {
+        var user = (await _userManager.GetUserAsync(User))!;
+        if (!user.EmailConfirmed)
+        {
+            await SendConfirmationAsync(user, request.Teaching);
+        }
+        return NoContent();
+    }
+
+    /// <summary>
+    /// Only for whoever is logged in to that same account. Otherwise someone could sign up with another person's
+    /// address and have that person confirm it for them, with one click on our email.
+    /// </summary>
+    [Authorize]
+    [HttpPost("confirm")]
+    public async Task<IActionResult> Confirm([FromBody] ConfirmRequest request)
+    {
+        var user = (await _userManager.GetUserAsync(User))!;
+        var link = _tokenService.ReadEmailToken(request.Token, EmailPurpose.Confirm);
+        if (link?.FindFirstValue(ClaimTypes.NameIdentifier) != user.Id || !_tokenService.IsCurrent(link, user))
+        {
+            return BadRequest(new { errors = new[] { "This link doesn't work for the account you're logged in to, or it's too old." } });
+        }
+
+        user.EmailConfirmed = true;
+        await _userManager.UpdateAsync(user);
+        return NoContent();
+    }
+
+    /// <summary>Answers the same whether or not the address has an account.</summary>
+    [HttpPost("forgot")]
+    public async Task<IActionResult> Forgot([FromBody] ForgotRequest request)
+    {
+        var user = await _userManager.FindByEmailAsync(request.Email.Trim());
+        if (user is not null)
+        {
+            await SendLinkAsync(user, EmailPurpose.Reset, TimeSpan.FromHours(1), request.Teaching, "reset", link =>
+                new Email(user.Email!, "Choose a new password for Edlumio", $"""
+                    Someone asked for a new password for your Edlumio account.
+
+                    Choose it here: {link}
+
+                    The link works once, for one hour. If it wasn't you, ignore this email and nothing changes.
+                    """));
+        }
+        return NoContent();
+    }
+
+    /// <summary>Sets the password and logs in. Every earlier login of the account ends.</summary>
+    [HttpPost("reset")]
+    public async Task<IActionResult> Reset([FromBody] ResetRequest request)
+    {
+        var link = _tokenService.ReadEmailToken(request.Token, EmailPurpose.Reset);
+        var user = link is null ? null : await _userManager.FindByIdAsync(link.FindFirstValue(ClaimTypes.NameIdentifier) ?? "");
+        if (user is null || !_tokenService.IsCurrent(link!, user))
+        {
+            return BadRequest(new { errors = new[] { "This link has been used already, or it's too old. Ask for a new one." } });
+        }
+
+        // The link was in their inbox, so this proves the address too.
+        user.EmailConfirmed = true;
+        user.LockoutEnd = null;
+        user.AccessFailedCount = 0;
+        var result = await _userManager.ResetPasswordAsync(user, await _userManager.GeneratePasswordResetTokenAsync(user), request.Password);
+        if (!result.Succeeded)
+        {
+            return BadRequest(new { errors = result.Errors.Select(e => e.Description) });
+        }
+
+        _logger.LogInformation("{UserId} chose a new password", user.Id);
+        return await LoggedInAsync(user);
+    }
+
+    private Task SendConfirmationAsync(ApplicationUser user, bool teaching) =>
+        SendLinkAsync(user, EmailPurpose.Confirm, TimeSpan.FromDays(3), teaching, "confirm", link =>
+            new Email(user.Email!, "Confirm your email for Edlumio", $"""
+                Welcome to Edlumio. Confirm that this is your email address:
+
+                {link}
+
+                Open the link in the browser where you're logged in. It works for 3 days.
+                If you didn't make an account, ignore this email.
+                """));
+
+    private async Task SendLinkAsync(ApplicationUser user, string purpose, TimeSpan lifetime, bool teaching, string page, Func<string, Email> write)
+    {
+        // One a minute, so that nobody can fill someone's inbox.
+        var key = $"email:{purpose}:{user.Id}";
+        if (await _cache.GetAsync<bool>(key))
+        {
+            return;
+        }
+        await _cache.SetAsync(key, true, TimeSpan.FromMinutes(1));
+
+        var site = _configuration[teaching ? "InstructorSiteUrl" : "StudentSiteUrl"];
+        await _email.SendAsync(write($"{site}/{page}?token={_tokenService.CreateEmailToken(user, purpose, lifetime)}"));
     }
 
     [HttpGet("google")]
@@ -185,14 +297,7 @@ public sealed class AuthController : ControllerBase
             }
         }
 
-        var roles = await _userManager.GetRolesAsync(user);
-        var token = _tokenService.CreateToken(user, roles);
-
-        return Ok(new
-        {
-            token,
-            user = new { user.Id, user.Email, user.FullName, roles }
-        });
+        return await LoggedInAsync(user);
     }
 
     [Authorize]
@@ -212,6 +317,6 @@ public sealed class AuthController : ControllerBase
         }
 
         var roles = await _userManager.GetRolesAsync(user);
-        return Ok(new { user.Id, user.Email, user.FullName, roles, isReviewer = Reviewers.Includes(user, _configuration) });
+        return Ok(new { user.Id, user.Email, user.FullName, roles, user.EmailConfirmed, isReviewer = Reviewers.Includes(user, _configuration) });
     }
 }

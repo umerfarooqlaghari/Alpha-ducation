@@ -20,11 +20,7 @@ public sealed class ReviewTests : ApiTest
     {
         var client = app.CreateClient();
         await Register(client, ReviewerEmail);
-        // What signing in with Google does.
-        await using var scope = app.Services.CreateAsyncScope();
-        await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Users
-            .Where(u => u.Email == ReviewerEmail)
-            .ExecuteUpdateAsync(set => set.SetProperty(u => u.EmailConfirmed, true));
+        await ConfirmEmail(app, ReviewerEmail);
         return client;
     }
 

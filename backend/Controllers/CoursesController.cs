@@ -157,6 +157,11 @@ public sealed class CoursesController : ControllerBase
             return NoContent();
         }
 
+        if (!await _db.Users.AnyAsync(u => u.Id == UserId && u.EmailConfirmed))
+        {
+            return Refuse("Confirm your email address first, with the link we sent you.");
+        }
+
         var profile = (await _db.InstructorProfiles.FindAsync(UserId))!;
         if (!profile.AcceptTerms(request.AcceptedTerms))
         {

@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore;
+using AlphaDucation.Api.Data;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -78,15 +80,8 @@ public sealed class ClassTests : ApiTest
     [Fact]
     public async Task Invites_are_emailed_once_and_stop_at_the_daily_limit()
     {
-        var resend = new FakeResend { Fails = true };
-        await using var app = CreateApp(host =>
-        {
-            host.UseSetting("Resend:ApiKey", "test-key");
-            host.UseSetting("Resend:From", "invites@example.com");
-            host.ConfigureTestServices(services => services
-                .AddHttpClient<IInviteEmailService, InviteEmailService>()
-                .ConfigurePrimaryHttpMessageHandler(() => resend));
-        });
+        var email = new FakeEmail { Fails = true };
+        await using var app = CreateApp(email.Use);
         var ada = await Instructor(app, "ada@example.com");
         var classroom = $"/api/classes/{await Id(await ada.PostAsJsonAsync("/api/classes", new { name = "Big class" }))}";
         Task Invite(int from) => Succeeds(ada.PostAsJsonAsync($"{classroom}/invites",
@@ -94,38 +89,29 @@ public sealed class ClassTests : ApiTest
 
         await Invite(0);
         Assert.Equal(0, await Emailed());
-        resend.Fails = false;
+        email.Fails = false;
         await Invite(0);
         await Invite(0);
-        Assert.Equal(50, resend.Sent);
+        Assert.Equal(50, email.Sent.Count(e => e.Text.Contains("/join/")));
         await Invite(40);
         await Invite(90);
-        Assert.Equal(100, resend.Sent);
+        Assert.Equal(100, email.Sent.Count(e => e.Text.Contains("/join/")));
         Assert.Equal(100, await Emailed());
+
+        // Someone who hasn't confirmed their own address can't make us write to others.
+        var bob = await Instructor(app, "bob@example.com");
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Users.Where(u => u.Email == "bob@example.com")
+                .ExecuteUpdateAsync(set => set.SetProperty(u => u.EmailConfirmed, false));
+        }
+        var other = $"/api/classes/{await Id(await bob.PostAsJsonAsync("/api/classes", new { name = "x" }))}";
+        await Succeeds(bob.PostAsJsonAsync($"{other}/invites", new { emails = new[] { "victim@example.com" } }));
+        Assert.DoesNotContain(email.Sent, e => e.To == "victim@example.com");
 
         async Task<int> Emailed() => (await Invites(ada, classroom)).Count(invite => invite.GetProperty("emailed").GetBoolean());
     }
 
     private static async Task<List<JsonElement>> Invites(HttpClient client, string classroom) =>
         (await client.GetFromJsonAsync<JsonElement>(classroom)).GetProperty("invites").EnumerateArray().ToList();
-
-    /// <summary>Stands in for Resend's batch endpoint.</summary>
-    private sealed class FakeResend : HttpMessageHandler
-    {
-        public bool Fails { get; set; }
-        public int Sent { get; private set; }
-
-        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            if (Fails)
-            {
-                return new HttpResponseMessage(HttpStatusCode.Forbidden) { Content = new StringContent("{}") };
-            }
-
-            var emails = await request.Content!.ReadFromJsonAsync<JsonElement>(cancellationToken);
-            Assert.All(emails.EnumerateArray(), email => Assert.Contains("/join/", email.GetProperty("text").GetString()));
-            Sent += emails.GetArrayLength();
-            return new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent("{}") };
-        }
-    }
 }

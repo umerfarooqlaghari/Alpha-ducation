@@ -30,7 +30,6 @@ Copy `.env.example` to `.env` (gitignored) and fill in your credentials. The `ap
 - **JWT key**: `Jwt__Key`, at least 32 characters. The API does not start without it. Generate one with `openssl rand -base64 48`.
 - **Google sign-in**: `OAuth__Google__ClientId`, `OAuth__Google__ClientSecret`. Optional; the button is hidden until both are set. See [Google sign-in](#google-sign-in).
 - **Apple sign-in**: `OAuth__Apple__TeamID`, `OAuth__Apple__ClientId`, `OAuth__Apple__KeyId`, `OAuth__Apple__PrivateKey`. Optional; the button is hidden until all four are set. See [Apple sign-in](#apple-sign-in).
-- **Invite emails**: `Resend__ApiKey`, `Resend__From`. Optional; without them instructors copy each invite link and send it themselves. See [Invite emails](#invite-emails).
 - **Cloudflare (shared)**: `Cloudflare__AccountId`, `Cloudflare__ApiToken`
 - **Cloudflare D1**: `Cloudflare__D1__DatabaseId`
   - Optional. `ICloudflareD1Service` queries D1 via Cloudflare's REST API; user accounts do not use it.
@@ -131,15 +130,13 @@ node build.mjs <that folder>
 
 Pictures come from `cdn.edlumio.com`, which the Worker in `backend/src` answers. It fetches a picture from its source once, shrinks it, and keeps it in the `course-outlines` R2 bucket. The same Worker keeps the catalogue's answers at Cloudflare, so readers don't wait while the API wakes up. A changed course can take five minutes to show.
 
-## Invite emails
+## Emails
 
-Instructors invite students to a class by email, sent through [Resend](https://resend.com).
+Password resets, email confirmations and class invites go through [Cloudflare Email Service](https://developers.cloudflare.com/email-service/), from `no-reply@edlumio.com`. The API asks its own Worker to send them (`backend/src/email.ts`), so there is no key to set. On your computer nothing is sent, and the API's log shows each email with its link.
 
-1. In Resend, add the domain `edlumio.com` and create the DNS records it lists in Cloudflare, which manages the domain's DNS.
-2. Create an API key with sending access.
-3. Set `Resend__ApiKey` and `Resend__From` on the API's Worker, `alpha-ducation`. `Resend__From` is the sender, such as `Edlumio <invites@edlumio.com>`, on the domain from step 1.
+The Workers plan includes 3,000 emails a month, then $0.35 per 1,000. Cloudflare raises an account's daily limit over time. The domain, its limits and what happened to each email are in the Cloudflare dashboard, under Email Service.
 
-Each instructor can send 100 invite emails a day. Invite links lead to the student site at `StudentSiteUrl` in `backend/appsettings.Production.json`; change it when that site moves to another address.
+Each instructor can send 100 invite emails a day, after confirming their own address. Links lead to `StudentSiteUrl` and `InstructorSiteUrl` in `backend/appsettings.Production.json`. Change them when a site moves.
 
 ## Google sign-in
 
@@ -174,7 +171,7 @@ Accounts link by email as with Google. People who hide their email get an `@priv
 
 ## Security
 
-- **Rate limits:** 10 logins or sign-ups and 120 other requests a minute for each visitor. The API's Worker counts people who call it directly (`backend/src/limit.ts`), and each site counts its own visitors (`src/lib/limit.ts`). An account locks for 5 minutes after 5 wrong passwords.
+- **Rate limits:** 60 logins or sign-ups and 120 other requests a minute for each visitor. The API's Worker counts people who call it directly (`backend/src/limit.ts`), and each site counts its own visitors (`src/lib/limit.ts`). An account locks for 5 minutes after 5 wrong passwords.
 - **Browser rules:** each site sends a Content-Security-Policy with a new nonce for every page (`src/middleware.ts`) and other security headers (`next.config.ts`). A page that needs something from another domain needs that domain added there.
 - **CSRF:** the login cookie is `HttpOnly` and `SameSite=Lax`, and Next.js refuses server actions from other sites. The API only accepts a token in the `Authorization` header, never a cookie.
 - **Logins:** changing or removing a password ends every earlier login of that account.

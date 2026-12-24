@@ -2,9 +2,12 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using AlphaDucation.Api.Data;
 using AlphaDucation.Api.Models;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Xunit;
 
@@ -43,8 +46,18 @@ public abstract class ApiTest : IAsyncLifetime
     {
         var client = app.CreateClient();
         await Register(client, email);
+        await ConfirmEmail(app, email);
         await UseToken(client, await client.PutAsJsonAsync("/api/instructor/profile", new { headline = "Teacher", bio = "Bio", acceptedTerms = InstructorTerms.Version }));
         return client;
+    }
+
+    /// <summary>What signing in with Google does, or the link in our email.</summary>
+    protected static async Task ConfirmEmail(WebApplicationFactory<Program> app, string email)
+    {
+        await using var scope = app.Services.CreateAsyncScope();
+        await scope.ServiceProvider.GetRequiredService<ApplicationDbContext>().Users
+            .Where(u => u.Email == email)
+            .ExecuteUpdateAsync(set => set.SetProperty(u => u.EmailConfirmed, true));
     }
 
     protected static async Task Register(HttpClient client, string email) =>

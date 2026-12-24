@@ -15,6 +15,18 @@ public interface ITokenService
 
     /// <summary>False once the account's password was changed or removed after the token was made.</summary>
     bool IsCurrent(ClaimsPrincipal token, ApplicationUser user);
+
+    /// <summary>For a link in an email. It proves that someone can read the user's inbox, and nothing else.</summary>
+    string CreateEmailToken(ApplicationUser user, string purpose, TimeSpan lifetime);
+
+    /// <summary>What the token says, or null when it's for something else, expired or not ours. Check IsCurrent too.</summary>
+    ClaimsPrincipal? ReadEmailToken(string token, string purpose);
+}
+
+public static class EmailPurpose
+{
+    public const string Confirm = "confirm-email";
+    public const string Reset = "reset-password";
 }
 
 public sealed class TokenService : ITokenService
@@ -48,16 +60,40 @@ public sealed class TokenService : ITokenService
 
         claims.AddRange(roles.Select(role => new Claim(ClaimTypes.Role, role)));
 
-        var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_options.Key));
-        var credentials = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-
-        var token = new JwtSecurityToken(
-            issuer: _options.Issuer,
-            audience: _options.Audience,
-            claims: claims,
-            expires: DateTime.UtcNow.AddMinutes(_options.ExpiryMinutes),
-            signingCredentials: credentials);
-
-        return new JwtSecurityTokenHandler().WriteToken(token);
+        return Write(_options.Audience, claims, TimeSpan.FromMinutes(_options.ExpiryMinutes));
     }
+
+    // The purpose is the audience, so neither kind of link works as a login or as the other kind. The stamp makes a
+    // reset link work once, because the reset itself changes it.
+    public string CreateEmailToken(ApplicationUser user, string purpose, TimeSpan lifetime) =>
+        Write(purpose, [new(ClaimTypes.NameIdentifier, user.Id), new(StampClaim, StampOf(user))], lifetime);
+
+    public ClaimsPrincipal? ReadEmailToken(string token, string purpose)
+    {
+        try
+        {
+            return new JwtSecurityTokenHandler().ValidateToken(token, new TokenValidationParameters
+            {
+                ValidIssuer = _options.Issuer,
+                ValidAudience = purpose,
+                IssuerSigningKey = SigningKey,
+                ValidAlgorithms = [SecurityAlgorithms.HmacSha256],
+                ClockSkew = TimeSpan.Zero
+            }, out _);
+        }
+        catch (Exception error) when (error is SecurityTokenException or ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    private SymmetricSecurityKey SigningKey => new(Encoding.UTF8.GetBytes(_options.Key));
+
+    private string Write(string audience, IEnumerable<Claim> claims, TimeSpan lifetime) =>
+        new JwtSecurityTokenHandler().WriteToken(new JwtSecurityToken(
+            issuer: _options.Issuer,
+            audience: audience,
+            claims: claims,
+            expires: DateTime.UtcNow.Add(lifetime),
+            signingCredentials: new SigningCredentials(SigningKey, SecurityAlgorithms.HmacSha256)));
 }
