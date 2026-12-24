@@ -25,6 +25,8 @@ public abstract class ApiTest : IAsyncLifetime
 
     public Task DisposeAsync() => ExecuteAsync($"DROP DATABASE {_database} WITH (FORCE)");
 
+    protected string ConnectionString => $"{Server};Database={_database}";
+
     protected WebApplicationFactory<Program> CreateApp(Action<IWebHostBuilder>? configure = null) =>
         new WebApplicationFactory<Program>().WithWebHostBuilder(host =>
         {

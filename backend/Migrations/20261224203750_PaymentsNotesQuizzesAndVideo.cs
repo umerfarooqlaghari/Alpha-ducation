@@ -38,7 +38,7 @@ namespace AlphaDucation.Api.Migrations
                 table: "Lectures",
                 type: "jsonb",
                 nullable: false,
-                defaultValue: "");
+                defaultValue: "[]");
 
             migrationBuilder.AddColumn<string>(
                 name: "StreamId",
