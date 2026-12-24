@@ -122,7 +122,7 @@ function NotesHelp({
           {pending ? "Writing…" : draft ? "Write another one" : "Write a draft"}
         </button>
         <p role="status" className="text-[0.9375rem] text-muted">
-          {pending && "This takes about 20 seconds."}
+          {pending && "This can take a minute."}
         </p>
         {draft && (
           <div className="flex w-full animate-settle flex-col items-start gap-4 rounded-lg bg-white p-4">

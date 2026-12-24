@@ -38,7 +38,7 @@ export function LessonQuiz({ courseId, lectureId }: { courseId: string; lectureI
           {pending ? "Writing your questions…" : "Quiz me"}
         </button>
         <p role="status" className="text-[0.9375rem] text-muted">
-          {pending ? "This takes about 20 seconds." : "AI writes the questions, so check anything that looks wrong."}
+          {pending ? "This takes about 30 seconds." : "AI writes the questions, so check anything that looks wrong."}
         </p>
       </section>
     );

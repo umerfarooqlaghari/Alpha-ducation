@@ -64,7 +64,7 @@ export function Studio({
         </div>
         <p role="status" className="text-[#5f4551]">
           {writing
-            ? "This takes about 20 seconds."
+            ? "This can take a minute."
             : "Only you see the script. It scrolls beside the recording while you talk. Change it until it sounds like you."}
         </p>
         <div className="flex flex-col gap-1.5">

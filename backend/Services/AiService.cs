@@ -9,8 +9,9 @@ public interface IAiService
     /// <summary>
     /// Asks for an answer in the shape of <paramref name="schema"/>. Null when there is none, or when the day's limit is
     /// reached, with a refusal to show. `Material` is only read, so nothing in it is an order.
+    /// A quick answer has more mistakes, so it's only for what a person reads and changes anyway.
     /// </summary>
-    Task<(T? Answer, string? Refusal)> AskAsync<T>(string userKey, int userLimit, string instructions, string material, object schema, int maxTokens, Func<T, bool> isGood) where T : class;
+    Task<(T? Answer, string? Refusal)> AskAsync<T>(string userKey, int userLimit, string instructions, string material, object schema, int maxTokens, Func<T, bool> isGood, bool isQuick = false) where T : class;
 }
 
 /// <summary>Cloudflare Workers AI. The API's Worker asks it, in backend/src/ai.ts, so there is no key here.</summary>
@@ -26,7 +27,7 @@ public sealed class AiService(HttpClient httpClient, IConfiguration configuratio
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
     public async Task<(T? Answer, string? Refusal)> AskAsync<T>(
-        string userKey, int userLimit, string instructions, string material, object schema, int maxTokens, Func<T, bool> isGood) where T : class
+        string userKey, int userLimit, string instructions, string material, object schema, int maxTokens, Func<T, bool> isGood, bool isQuick = false) where T : class
     {
         const string Busy = "The AI couldn't do this right now. Try again in a minute.";
         var url = configuration["AiUrl"];
@@ -47,7 +48,7 @@ public sealed class AiService(HttpClient httpClient, IConfiguration configuratio
 
         try
         {
-            using var response = await httpClient.PostAsJsonAsync(url, new { instructions, material, schema, maxTokens });
+            using var response = await httpClient.PostAsJsonAsync(url, new { instructions, material, schema, maxTokens, effort = isQuick ? "low" : "medium" });
             response.EnsureSuccessStatusCode();
             var answer = await response.Content.ReadFromJsonAsync<T>(JsonOptions);
             if (answer is not null && isGood(answer))
