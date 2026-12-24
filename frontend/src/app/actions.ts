@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { allowed, TOO_MANY } from "@/lib/limit";
 import { callApi, endSession, pageAfterLogin, startSession } from "@/lib/session";
 
 type FieldName = "fullName" | "email" | "password";
@@ -39,6 +40,7 @@ async function authenticate(
   body: { fullName?: string; email: string; password: string },
 ): Promise<AuthState> {
   const fail = (errors: AuthState["errors"]) => ({ errors, email: body.email });
+  if (!(await allowed("LOGIN_LIMIT"))) return fail({ form: TOO_MANY });
 
   try {
     const response = await callApi(`/auth/${endpoint}`, {

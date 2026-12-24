@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text.Json;
 using AlphaDucation.Api.Data;
@@ -19,11 +20,13 @@ public sealed class ReviewController : ControllerBase
 {
     private readonly ApplicationDbContext _db;
     private readonly ICacheService _cache;
+    private readonly ILogger<ReviewController> _logger;
 
-    public ReviewController(ApplicationDbContext db, ICacheService cache)
+    public ReviewController(ApplicationDbContext db, ICacheService cache, ILogger<ReviewController> logger)
     {
         _db = db;
         _cache = cache;
+        _logger = logger;
     }
 
     /// <summary>`Version` says what was read, so that nobody approves something they haven't seen.</summary>
@@ -110,6 +113,7 @@ public sealed class ReviewController : ControllerBase
         course.Release.ApprovedAtUtc = DateTime.UtcNow;
         course.Review = ReviewStatus.Approved;
         await _db.SaveChangesAsync();
+        _logger.LogInformation("{Reviewer} approved course {CourseId}", User.FindFirstValue(ClaimTypes.NameIdentifier), id);
         await CatalogueController.ForgetAsync(_cache, course.Release);
         return NoContent();
     }
@@ -135,6 +139,7 @@ public sealed class ReviewController : ControllerBase
         release.Course.ReviewNote = request.Note.Trim();
         _db.CourseReleases.Remove(release);
         await _db.SaveChangesAsync();
+        _logger.LogInformation("{Reviewer} took down course {CourseId}", User.FindFirstValue(ClaimTypes.NameIdentifier), id);
         await CatalogueController.ForgetAsync(_cache, release);
         return NoContent();
     }

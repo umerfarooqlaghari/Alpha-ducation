@@ -1,5 +1,6 @@
 import "server-only";
 import { type NextRequest, NextResponse } from "next/server";
+import { allowed } from "@/lib/limit";
 import { callApi, getClientId, type Provider, startSession } from "@/lib/session";
 
 const AUTHORIZE_URL: Record<Provider, string> = {
@@ -71,6 +72,8 @@ export async function finishSignIn(
   if (!code || !state || answer.get("state") !== state) {
     return finish(`/login?error=${provider}`);
   }
+
+  if (!(await allowed("LOGIN_LIMIT"))) return finish(`/login?error=${provider}`);
 
   try {
     const response = await callApi(`/auth/${provider}`, {

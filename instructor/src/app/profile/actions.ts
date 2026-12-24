@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { allowed, TOO_MANY } from "@/lib/limit";
 import { callApiAsUser, startSession } from "@/lib/session";
 
 export type ProfileState = { headline: string; bio: string; error?: string };
@@ -14,6 +15,8 @@ export async function saveProfile(_: ProfileState, form: FormData): Promise<Prof
   if (!profile.headline || !profile.bio) {
     return { ...profile, error: "Fill in both your headline and your bio." };
   }
+
+  if (!(await allowed("REQUEST_LIMIT"))) return { ...profile, error: TOO_MANY };
 
   let loggedOut = false;
   try {

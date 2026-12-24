@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect, unstable_rethrow } from "next/navigation";
+import { allowed, TOO_MANY } from "@/lib/limit";
 import { callApiAsUser, rememberInvite } from "@/lib/session";
 
 /** Logs in or signs up first, then comes back to the invite. */
@@ -10,6 +11,7 @@ export async function continueTo(page: "/login" | "/signup", token: string) {
 }
 
 export async function join(token: string): Promise<string> {
+  if (!(await allowed("REQUEST_LIMIT"))) return TOO_MANY;
   try {
     const response = await callApiAsUser(
       `/learning/invites/${encodeURIComponent(token)}/accept`,

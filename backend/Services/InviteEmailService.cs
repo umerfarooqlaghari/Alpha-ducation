@@ -1,4 +1,5 @@
 using System.Net.Http.Headers;
+using System.Text.RegularExpressions;
 using AlphaDucation.Api.Configuration;
 using Microsoft.Extensions.Options;
 
@@ -29,8 +30,13 @@ public sealed class InviteEmailService : IInviteEmailService
 
     public bool IsConfigured => _options.IsConfigured;
 
+    /// <summary>Anyone can be an instructor, so a name with a link or a line break in it could turn our email into a scam.</summary>
+    public static string SafeName(string name, string otherwise) =>
+        Regex.IsMatch(name, @"[\p{C}\p{Zl}\p{Zp}/@]|www\.|\w\.\p{L}{2,}") ? otherwise : name;
+
     public async Task<bool> SendAsync(string className, string instructorName, IEnumerable<(string Email, string Link)> invites)
     {
+        (className, instructorName) = (SafeName(className, "a class"), SafeName(instructorName, "An instructor"));
         using var request = new HttpRequestMessage(HttpMethod.Post, "https://api.resend.com/emails/batch");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", _options.ApiKey);
         // Plain text, and a fixed subject, because the instructor writes the names.

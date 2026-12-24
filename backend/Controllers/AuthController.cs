@@ -18,6 +18,7 @@ public sealed class AuthController : ControllerBase
     private readonly IGoogleSignInService _google;
     private readonly IAppleSignInService _apple;
     private readonly IConfiguration _configuration;
+    private readonly ILogger<AuthController> _logger;
 
     public AuthController(
         UserManager<ApplicationUser> userManager,
@@ -25,7 +26,8 @@ public sealed class AuthController : ControllerBase
         ITokenService tokenService,
         IGoogleSignInService google,
         IAppleSignInService apple,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        ILogger<AuthController> logger)
     {
         _userManager = userManager;
         _signInManager = signInManager;
@@ -33,10 +35,14 @@ public sealed class AuthController : ControllerBase
         _google = google;
         _apple = apple;
         _configuration = configuration;
+        _logger = logger;
     }
 
-    public sealed record RegisterRequest([Required] string Email, [Required] string Password, [Required] string FullName);
-    public sealed record LoginRequest([Required] string Email, [Required] string Password);
+    public sealed record RegisterRequest(
+        [Required, MaxLength(256)] string Email,
+        [Required, MaxLength(128)] string Password,
+        [Required, MaxLength(200)] string FullName);
+    public sealed record LoginRequest([Required, MaxLength(256)] string Email, [Required, MaxLength(128)] string Password);
     public sealed record GoogleRequest([Required] string Code, [Required] string RedirectUri, [Required] string Nonce);
 
     /// <summary>Apple gives the name to the browser, and only the first time someone signs in.</summary>
@@ -49,7 +55,7 @@ public sealed class AuthController : ControllerBase
         {
             UserName = request.Email,
             Email = request.Email,
-            FullName = request.FullName
+            FullName = request.FullName.Trim()
         };
 
         var result = await _userManager.CreateAsync(user, request.Password);
@@ -80,6 +86,7 @@ public sealed class AuthController : ControllerBase
         var result = await _signInManager.CheckPasswordSignInAsync(user, request.Password, lockoutOnFailure: true);
         if (!result.Succeeded)
         {
+            _logger.LogWarning("Failed login for {UserId}, locked: {Locked}", user.Id, result.IsLockedOut);
             return Unauthorized(new { message = "Invalid credentials." });
         }
 

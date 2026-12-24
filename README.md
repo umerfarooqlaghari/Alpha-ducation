@@ -1,12 +1,12 @@
 # Edlumio
 
-Monorepo containing the .NET 8 Web API backend and Next.js (TypeScript, ESLint, App Router) student, instructor and admin applications.
+Monorepo containing the .NET 10 Web API backend and Next.js (TypeScript, ESLint, App Router) student, instructor and admin applications.
 
 ## Repository Structure
 
 ```text
 Alpha-ducation/
-├── backend/    # .NET 8 Web API (EF Core on Postgres, ASP.NET Core Identity, JWT, Cloudflare D1/R2/Queues, Upstash Redis)
+├── backend/    # .NET 10 Web API (EF Core on Postgres, ASP.NET Core Identity, JWT, Cloudflare D1/R2/Queues, Upstash Redis)
 ├── library/    # Script that turns open courses into the files in backend/Library
 ├── backend.Tests/  # API tests (xUnit, needs a Postgres server)
 ├── frontend/   # Next.js (TypeScript, ESLint, Tailwind CSS, App Router) — port 3000
@@ -45,7 +45,7 @@ cd backend
 dotnet run
 ```
 
-API runs on `http://localhost:5050` with Swagger UI at `http://localhost:5050/swagger` and health check at `http://localhost:5050/api/health`.
+API runs on `http://localhost:5050` with a health check at `http://localhost:5050/api/health`.
 
 Run the tests. Each test creates its own temporary database and drops it afterwards. They use the local container above unless you set `TEST_POSTGRES` to another server, for example `Host=localhost;Port=5433;Username=postgres;Password=postgres`:
 
@@ -115,7 +115,7 @@ To try an app in Cloudflare's runtime on your computer, run `npm run preview` in
 | `https://admin.edlumio.com` | `alpha-ducation-admin` |
 | `https://api.edlumio.com` | `alpha-ducation` |
 
-`https://cdn.edlumio.com` is also `alpha-ducation`. Its two addresses are in `backend/wrangler.jsonc`, with `workers_dev` on so that its `workers.dev` address still works. The other addresses are set in Cloudflare under each Worker's Domains settings. `www.edlumio.com` redirects to `edlumio.com` through a redirect rule on the domain.
+`https://cdn.edlumio.com` is also `alpha-ducation`. Its two addresses are in `backend/wrangler.jsonc`, and `workers_dev` is off so that nobody can go around the domain's firewall. The other addresses are set in Cloudflare under each Worker's Domains settings. `www.edlumio.com` redirects to `edlumio.com` through a redirect rule on the domain.
 
 ## Course library
 
@@ -171,3 +171,12 @@ This needs a paid Apple Developer account. Under [Certificates, Identifiers & Pr
 Then set the four secrets on the API's Worker. `ClientId` is the Services ID, and `PrivateKey` is the contents of the `.p8` file. Apple does not accept `localhost`, so a real sign-in only works on the deployed site.
 
 Accounts link by email as with Google. People who hide their email get an `@privaterelay.appleid.com` address, which cannot match an account they already have. To email those addresses, first register the sending domain with Apple.
+
+## Security
+
+- **Rate limits:** 10 logins or sign-ups and 120 other requests a minute for each visitor. The API's Worker counts people who call it directly (`backend/src/limit.ts`), and each site counts its own visitors (`src/lib/limit.ts`). An account locks for 5 minutes after 5 wrong passwords.
+- **Browser rules:** each site sends a Content-Security-Policy with a new nonce for every page (`src/middleware.ts`) and other security headers (`next.config.ts`). A page that needs something from another domain needs that domain added there.
+- **CSRF:** the login cookie is `HttpOnly` and `SameSite=Lax`, and Next.js refuses server actions from other sites. The API only accepts a token in the `Authorization` header, never a cookie.
+- **Logins:** changing or removing a password ends every earlier login of that account.
+- **Dependencies:** Dependabot opens update pull requests, and the backend check fails on packages with known security problems.
+- **Blocking an address:** in Cloudflare, open edlumio.com, then Security and Security rules, and add a rule for the IP address, network or country.

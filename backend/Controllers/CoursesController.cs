@@ -27,6 +27,10 @@ public sealed class CoursesController : ControllerBase
     /// <summary>The categories that students can filter by.</summary>
     private static readonly string[] Categories = ["Design", "Development", "Data science", "Business", "Finance", "Marketing"];
 
+    // Far above what anyone needs, so that one account can't fill the database.
+    private const int MostCourses = 100;
+    private const int MostLectures = 200;
+
     private const int LowestPriceCents = 500;
     private const int HighestPriceCents = 50_000;
 
@@ -84,6 +88,11 @@ public sealed class CoursesController : ControllerBase
         if (FindProblem(request) is { } problem)
         {
             return Refuse(problem);
+        }
+
+        if (await MyCourses.CountAsync() >= MostCourses)
+        {
+            return Refuse($"You can have {MostCourses} courses at most.");
         }
 
         var course = new Course { InstructorId = UserId };
@@ -190,6 +199,11 @@ public sealed class CoursesController : ControllerBase
         if (!StartChange(course))
         {
             return Refuse(InReview);
+        }
+
+        if (await MyLectures(id).CountAsync() >= MostLectures)
+        {
+            return Refuse($"A course can have {MostLectures} lectures at most.");
         }
 
         var lecture = new Lecture

@@ -18,6 +18,10 @@ public sealed class ClassesController : ControllerBase
     /// <summary>Anyone can become an instructor, so this limits how much email one account can send to strangers.</summary>
     private const int EmailsPerDay = 100;
 
+    // Far above what anyone needs, so that one account can't fill the database.
+    private const int MostClasses = 100;
+    private const int MostInvites = 500;
+
     private readonly ApplicationDbContext _db;
     private readonly IInviteEmailService _email;
     private readonly string _studentSite;
@@ -80,6 +84,11 @@ public sealed class ClassesController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateRequest request)
     {
+        if (await MyClasses.CountAsync() >= MostClasses)
+        {
+            return BadRequest(new { errors = new[] { $"You can have {MostClasses} classes at most." } });
+        }
+
         var classroom = new Classroom { InstructorId = UserId, Name = request.Name.Trim() };
         _db.Classes.Add(classroom);
         await _db.SaveChangesAsync();
@@ -127,6 +136,10 @@ public sealed class ClassesController : ControllerBase
 
         var invites = await _db.ClassInvites.Where(i => i.ClassroomId == id && emails.Contains(i.Email)).ToListAsync();
         var added = emails.Except(invites.Select(i => i.Email)).Select(email => new ClassInvite { ClassroomId = id, Email = email }).ToList();
+        if (added.Count > 0 && await _db.ClassInvites.CountAsync(i => i.ClassroomId == id) + added.Count > MostInvites)
+        {
+            return BadRequest(new { errors = new[] { $"A class can have {MostInvites} students at most." } });
+        }
         _db.ClassInvites.AddRange(added);
         invites.AddRange(added);
         // Saved before sending, so that no one gets a link that doesn't work.
