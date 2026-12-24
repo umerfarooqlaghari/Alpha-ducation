@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { getUser } from "@/lib/session";
@@ -7,11 +8,9 @@ export const metadata: Metadata = { title: "My learning" };
 
 export default function LearningPage() {
   return (
-    <div className="page flex flex-col gap-8">
-      <Suspense fallback={<p className="text-muted">Loading your account…</p>}>
-        <Learning />
-      </Suspense>
-    </div>
+    <Suspense fallback={<p className="page text-muted">Loading your account…</p>}>
+      <Learning />
+    </Suspense>
   );
 }
 
@@ -21,15 +20,22 @@ async function Learning() {
 
   return (
     <>
-      <h1 className="wrap-anywhere">Welcome, {user.fullName}</h1>
-      <section className="flex flex-col gap-4">
+      <div className="bg-marker">
+        <h1 className="page text-4xl wrap-anywhere">Welcome, {user.fullName}</h1>
+      </div>
+      <section className="page flex flex-col gap-5">
         <h2>Your courses</h2>
-        <div className="card">
-          <p className="font-semibold">You haven&apos;t joined a course yet</p>
-          <p className="text-muted">
-            The first courses are being prepared. Any course you join will show
-            up here.
-          </p>
+        <div className="flex flex-col items-start gap-4 rounded-lg bg-mist p-8">
+          <div>
+            <p className="text-lg font-bold">You haven&apos;t joined a course yet</p>
+            <p>
+              The first courses are being prepared. Any course you join will
+              show up here.
+            </p>
+          </div>
+          <Link href="/#courses" className="btn btn-primary">
+            See what&apos;s coming
+          </Link>
         </div>
       </section>
     </>

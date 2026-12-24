@@ -28,6 +28,12 @@ export async function getUser(): Promise<User | null> {
   return { id, email, fullName };
 }
 
+/** Google's public client ID, or null when the API has Google sign-in turned off or cannot be reached. */
+export async function getGoogleClientId(): Promise<string | null> {
+  const response = await callApi("/auth/google").catch(() => null);
+  return response?.ok ? (await response.json()).clientId : null;
+}
+
 export async function startSession(token: string) {
   // Only read for the cookie's lifetime; the API verifies the token on every call.
   const { exp } = JSON.parse(
