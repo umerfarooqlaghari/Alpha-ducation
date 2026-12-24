@@ -13,7 +13,7 @@ export async function send<T = { id?: string }>(
   method: "POST" | "PUT" | "DELETE",
   path: string,
   body?: object,
-  seconds = 15,
+  seconds = 30,
 ): Promise<Answer<T>> {
   if (!(await allowed("REQUEST_LIMIT"))) return { error: TOO_MANY } as Answer<T>;
   try {

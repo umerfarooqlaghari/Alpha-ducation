@@ -10,7 +10,8 @@ export type User = { id: string; email: string; fullName: string; emailConfirmed
 export function callApi(path: string, init?: RequestInit) {
   return fetch(`${API_URL}${path}`, {
     ...init,
-    signal: init?.signal ?? AbortSignal.timeout(15_000),
+    // A sleeping API can take 15 seconds to wake up.
+    signal: init?.signal ?? AbortSignal.timeout(30_000),
   });
 }
 

@@ -8,7 +8,7 @@ export async function send<T = object>(
   method: "POST" | "PUT" | "DELETE",
   path: string,
   body?: object,
-  { seconds = 15, missing = "This isn't here any more." } = {},
+  { seconds = 30, missing = "This isn't here any more." } = {},
 ): Promise<{ data?: T; error?: string }> {
   if (!(await allowed("REQUEST_LIMIT"))) return { error: TOO_MANY };
   try {
