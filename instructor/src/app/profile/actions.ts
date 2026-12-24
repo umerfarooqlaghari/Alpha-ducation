@@ -10,6 +10,7 @@ export async function saveProfile(_: ProfileState, form: FormData): Promise<Prof
     headline: String(form.get("headline") ?? "").trim(),
     bio: String(form.get("bio") ?? "").trim(),
   };
+  const acceptedTerms = form.get("acceptedTerms");
   if (!profile.headline || !profile.bio) {
     return { ...profile, error: "Fill in both your headline and your bio." };
   }
@@ -19,10 +20,14 @@ export async function saveProfile(_: ProfileState, form: FormData): Promise<Prof
     const response = await callApiAsUser("/instructor/profile", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(profile),
+      body: JSON.stringify({ ...profile, acceptedTerms }),
     });
     loggedOut = response.status === 401;
     if (!loggedOut) {
+      if (response.status === 400) {
+        const { errors } = await response.json();
+        return { ...profile, error: Object.values(errors).flat().join(" ") };
+      }
       if (!response.ok) throw new Error(`API returned ${response.status}`);
       // The new token carries the instructor role.
       await startSession((await response.json()).token);

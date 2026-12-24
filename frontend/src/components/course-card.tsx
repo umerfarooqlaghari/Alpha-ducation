@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { Category, CourseSummary } from "@/lib/courses";
+import { type Category, type CourseSummary, priceLabel } from "@/lib/courses";
 import { type Cover, CourseCover } from "./course-cover";
 
 export const categoryCovers: Record<Category, Cover> = {
@@ -32,7 +32,7 @@ export function CourseCard({ course }: { course: CourseSummary }) {
         <p className="text-[0.9375rem] text-muted">
           {course.lectureCount === 1 ? "1 lecture" : `${course.lectureCount} lectures`}
         </p>
-        <p className="text-lg font-bold">Free</p>
+        <p className="text-lg font-bold">{priceLabel(course.priceCents)}</p>
       </div>
     </article>
   );

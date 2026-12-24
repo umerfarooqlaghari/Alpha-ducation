@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { CourseCover, coverFor } from "@/components/course-cover";
 import { Icon } from "@/components/icons";
+import { ReviewBadge } from "@/components/review-badge";
 import { getClasses } from "@/lib/classes";
 import { getCourses } from "@/lib/courses";
+import { priceLabel } from "@/lib/price";
 import { requireInstructor } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Dashboard" };
@@ -51,8 +53,10 @@ export default async function DashboardPage() {
                         {course.description}
                       </span>
                     </span>
-                    <span className="shrink-0 text-[0.9375rem] text-[#5f4551]">
-                      {count(course.lectureCount, "lecture")}
+                    <span className="flex shrink-0 flex-wrap items-center gap-x-4 gap-y-1 text-[0.9375rem] text-[#5f4551]">
+                      <span>{priceLabel(course.priceCents)}</span>
+                      <span>{count(course.lectureCount, "lecture")}</span>
+                      <ReviewBadge review={course.review} isPublic={course.isPublic} />
                     </span>
                   </span>
                 </Link>

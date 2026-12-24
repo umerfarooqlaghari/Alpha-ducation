@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { cache } from "react";
 
 const COOKIE = "session";
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5050/api";
@@ -10,6 +11,8 @@ export type User = {
   email: string;
   fullName: string;
   isInstructor: boolean;
+  /** Approves courses for Edlumio. */
+  isReviewer: boolean;
 };
 
 export function callApi(path: string, init?: RequestInit) {
@@ -31,17 +34,17 @@ export async function callApiAsUser(path: string, init?: RequestInit) {
   return response;
 }
 
-/** The signed-in user, or null. Throws when the API cannot be reached. */
-export async function getUser(): Promise<User | null> {
+/** The signed-in user, or null. Throws when the API cannot be reached. Remembered for one page view. */
+export const getUser = cache(async (): Promise<User | null> => {
   if (!(await cookies()).has(COOKIE)) return null;
 
   const response = await callApiAsUser("/auth/me");
   if (response.status === 401 || response.status === 404) return null;
   if (!response.ok) throw new Error(`/auth/me returned ${response.status}`);
 
-  const { id, email, fullName, roles } = await response.json();
-  return { id, email, fullName, isInstructor: roles.includes("Instructor") };
-}
+  const { id, email, fullName, roles, isReviewer } = await response.json();
+  return { id, email, fullName, isInstructor: roles.includes("Instructor"), isReviewer: isReviewer === true };
+});
 
 /** Sends anyone who can't teach yet to the step they are missing. The API checks the role itself. */
 export async function requireInstructor(): Promise<User> {

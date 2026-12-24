@@ -2,9 +2,16 @@
 
 import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
+import { parsePrice } from "@/lib/price";
 import { send, text } from "@/lib/send";
 
-export type CourseState = { title: string; description: string; error?: string };
+export type CourseState = {
+  title: string;
+  description: string;
+  category: string;
+  price: string;
+  error?: string;
+};
 export type LectureState = {
   title: string;
   notes: string;
@@ -22,12 +29,38 @@ export async function saveCourse(
   _: CourseState,
   form: FormData,
 ): Promise<CourseState> {
-  const course = { title: text(form, "title"), description: text(form, "description") };
+  const course = {
+    title: text(form, "title"),
+    description: text(form, "description"),
+    category: text(form, "category"),
+    price: text(form, "price"),
+  };
+  const priceCents = parsePrice(course.price);
+  if (priceCents === null) {
+    return { ...course, error: "The price must be between $5 and $500, or 0 for a free course." };
+  }
+  const body = { title: course.title, description: course.description, category: course.category, priceCents };
   const { id, error } = courseId
-    ? await send("PUT", coursePath(courseId), course)
-    : await send("POST", "/courses", course);
+    ? await send("PUT", coursePath(courseId), body)
+    : await send("POST", "/courses", body);
   if (error) return { ...course, error };
   redirect(coursePath(courseId ?? id!));
+}
+
+export type ReviewState = { error?: string };
+
+export async function submitCourse(courseId: string, _: ReviewState, form: FormData): Promise<ReviewState> {
+  const { error } = await send("POST", `${coursePath(courseId)}/submit`, {
+    acceptedTerms: form.get("acceptedTerms"),
+  });
+  refresh();
+  return { error };
+}
+
+export async function withdrawCourse(courseId: string) {
+  const { error } = await send("POST", `${coursePath(courseId)}/withdraw`);
+  if (error) throw new Error(error);
+  refresh();
 }
 
 export async function deleteCourse(courseId: string) {

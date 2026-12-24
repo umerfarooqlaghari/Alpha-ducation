@@ -4,6 +4,7 @@ import { useActionState, useState } from "react";
 import { CourseCover } from "@/components/course-cover";
 import { Field } from "@/components/field";
 import { FormError } from "@/components/form-error";
+import { TermsCheckbox } from "@/components/terms-checkbox";
 import { TextArea } from "@/components/text-area";
 import { type ProfileState, saveProfile } from "./actions";
 
@@ -11,10 +12,12 @@ export function ProfileForm({
   isNew,
   fullName,
   profile,
+  termsAccepted,
 }: {
   isNew: boolean;
   fullName: string;
   profile: { headline: string; bio: string };
+  termsAccepted: boolean;
 }) {
   const [state, action, pending] = useActionState<ProfileState, FormData>(
     saveProfile,
@@ -25,7 +28,8 @@ export function ProfileForm({
 
   return (
     <div className="flex flex-wrap items-start gap-x-14 gap-y-10">
-      <form action={action} className="flex min-w-0 max-w-2xl flex-[1_1_24rem] flex-col gap-6">
+      {/* React resets the form after each try, which would clear the choices when something was wrong. */}
+      <form action={action} onReset={(event) => event.preventDefault()} className="flex min-w-0 max-w-2xl flex-[1_1_24rem] flex-col gap-6">
         <div className="flex flex-col gap-2">
           <h1>{isNew ? "Set up your instructor profile" : "Your instructor profile"}</h1>
           <p className="text-muted wrap-anywhere">
@@ -53,6 +57,7 @@ export function ProfileForm({
           value={typed.bio}
           onChange={(event) => setTyped({ ...typed, bio: event.target.value })}
         />
+        {!termsAccepted && <TermsCheckbox />}
         <button disabled={pending} className="btn btn-primary self-start">
           {pending ? "Saving…" : isNew ? "Start teaching" : "Save profile"}
         </button>

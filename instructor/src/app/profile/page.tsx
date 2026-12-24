@@ -9,7 +9,7 @@ export default async function ProfilePage() {
   const user = await getUser();
   if (!user) redirect("/login");
 
-  let profile = { headline: "", bio: "" };
+  let profile = { headline: "", bio: "", acceptedTerms: false };
   if (user.isInstructor) {
     const response = await callApiAsUser("/instructor/profile");
     if (!response.ok) throw new Error(`/instructor/profile returned ${response.status}`);
@@ -17,6 +17,6 @@ export default async function ProfilePage() {
   }
 
   return (
-    <ProfileForm isNew={!user.isInstructor} fullName={user.fullName} profile={profile} />
+    <ProfileForm isNew={!user.isInstructor} fullName={user.fullName} profile={profile} termsAccepted={profile.acceptedTerms} />
   );
 }
