@@ -4,11 +4,12 @@ import { Suspense } from "react";
 import { logOut } from "@/app/actions";
 import icon from "@/app/icon.svg";
 import { getUser } from "@/lib/session";
+import { INSTRUCTOR_SITE } from "@/lib/sites";
 
 const links = [
   { href: "/", label: "Home" },
   { href: "/#courses", label: "Courses" },
-  { href: "/#teach", label: "Teach" },
+  { href: INSTRUCTOR_SITE, label: "Teach" },
 ];
 
 export function SiteHeader() {

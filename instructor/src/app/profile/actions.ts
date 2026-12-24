@@ -1,0 +1,36 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { callApiAsUser, startSession } from "@/lib/session";
+
+export type ProfileState = { headline: string; bio: string; error?: string };
+
+export async function saveProfile(_: ProfileState, form: FormData): Promise<ProfileState> {
+  const profile = {
+    headline: String(form.get("headline") ?? "").trim(),
+    bio: String(form.get("bio") ?? "").trim(),
+  };
+  if (!profile.headline || !profile.bio) {
+    return { ...profile, error: "Fill in both your headline and your bio." };
+  }
+
+  let loggedOut = false;
+  try {
+    const response = await callApiAsUser("/instructor/profile", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(profile),
+    });
+    loggedOut = response.status === 401;
+    if (!loggedOut) {
+      if (!response.ok) throw new Error(`API returned ${response.status}`);
+      // The new token carries the instructor role.
+      await startSession((await response.json()).token);
+    }
+  } catch (error) {
+    console.error("saving the profile failed:", error);
+    return { ...profile, error: "We couldn't save your profile. Try again in a minute." };
+  }
+
+  redirect(loggedOut ? "/login" : "/dashboard");
+}
