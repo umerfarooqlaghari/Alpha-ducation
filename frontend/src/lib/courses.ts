@@ -16,4 +16,9 @@ export type CourseSummary = {
   category: Category;
   provider: string;
   lectureCount: number;
+  /** In US cents. 0 is free. */
+  priceCents: number;
 };
+
+export const priceLabel = (cents: number) =>
+  cents ? `$${cents % 100 ? (cents / 100).toFixed(2) : cents / 100}` : "Free";

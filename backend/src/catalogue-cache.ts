@@ -24,6 +24,8 @@ export async function serveCatalogue(request: Request, ctx: ExecutionContext, ca
       copy.headers.delete("Set-Cookie");
       ctx.waitUntil(caches.default.put(key, copy));
     }
+    // A course that was taken down must not stay here for days.
+    if (response.status === 404) ctx.waitUntil(caches.default.delete(key));
     return response;
   };
 

@@ -10,13 +10,24 @@ export type OpenCourse = {
   description: string;
   category: Category;
   provider: string;
-  credit: string;
-  sourceUrl: string;
+  /** Only the open courses from elsewhere have these two. */
+  credit: string | null;
+  sourceUrl: string | null;
+  priceCents: number;
   lectures: { id: string; title: string; hasNotes: boolean; hasVideo: boolean }[];
 };
 
-/** `notes` is HTML that our own library script wrote and made safe. */
-export type OpenLecture = { id: string; title: string; notes: string; videoUrl: string | null };
+export type OpenLecture = {
+  id: string;
+  title: string;
+  /** HTML that our own library script wrote and made safe, unless `plainText` is true. */
+  notes: string;
+  /** An instructor wrote the notes, so they must never be shown as HTML. */
+  plainText: boolean;
+  /** The course has to be bought first, so there are no notes or video here. */
+  locked: boolean;
+  videoUrl: string | null;
+};
 
 /** The open courses, or null when the API can't be reached. */
 export async function getCatalogue(): Promise<CourseSummary[] | null> {

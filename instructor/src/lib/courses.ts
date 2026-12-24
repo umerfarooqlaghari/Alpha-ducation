@@ -2,11 +2,17 @@ import "server-only";
 import { notFound } from "next/navigation";
 import { callApiAsUser, requireInstructor } from "@/lib/session";
 
+export type Review = "Draft" | "InReview" | "SentBack" | "Approved";
+
 export type CourseSummary = {
   id: string;
   title: string;
   description: string;
   lectureCount: number;
+  priceCents: number;
+  review: Review;
+  /** Students can see an approved copy of it. */
+  isPublic: boolean;
 };
 
 export type Lecture = {
@@ -20,6 +26,11 @@ export type Course = {
   id: string;
   title: string;
   description: string;
+  category: string | null;
+  priceCents: number;
+  review: Review;
+  reviewNote: string | null;
+  isPublic: boolean;
   lectures: Lecture[];
 };
 

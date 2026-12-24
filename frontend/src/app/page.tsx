@@ -38,8 +38,8 @@ export default function Home() {
           <div>
             <h2 className="text-3xl">Explore our courses</h2>
             <p className="mt-2 text-muted">
-              Free courses from universities, companies and open source teams.
-              Start any of them now, no account needed.
+              From universities, companies, open source teams and our own
+              instructors. Start any free course now, no account needed.
             </p>
           </div>
           <Suspense fallback={<p className="min-h-96 text-muted">Loading courses…</p>}>

@@ -25,14 +25,14 @@ public sealed class InstructorController : ControllerBase
         _tokenService = tokenService;
     }
 
-    public sealed record ProfileRequest([Required, MaxLength(120)] string Headline, [Required, MaxLength(2000)] string Bio);
+    public sealed record ProfileRequest([Required, MaxLength(120)] string Headline, [Required, MaxLength(2000)] string Bio, string? AcceptedTerms);
 
     [Authorize(Roles = InstructorProfile.Role)]
     [HttpGet("profile")]
     public async Task<IActionResult> GetProfile()
     {
         var profile = await _db.InstructorProfiles.FindAsync(User.FindFirstValue(ClaimTypes.NameIdentifier));
-        return profile is null ? NotFound() : Ok(new { profile.Headline, profile.Bio });
+        return profile is null ? NotFound() : Ok(new { profile.Headline, profile.Bio, AcceptedTerms = profile.TermsVersion == InstructorTerms.Version });
     }
 
     /// <summary>Saves the profile. The first save makes the person an instructor, so the answer carries a token with that role.</summary>
@@ -51,10 +51,16 @@ public sealed class InstructorController : ControllerBase
             profile = new InstructorProfile { UserId = user.Id };
             _db.InstructorProfiles.Add(profile);
         }
+        var isInstructor = await _userManager.IsInRoleAsync(user, InstructorProfile.Role);
+        if (!profile.AcceptTerms(request.AcceptedTerms) && !isInstructor)
+        {
+            return BadRequest(new { errors = new[] { "Accept the instructor terms to start teaching." } });
+        }
+
         profile.Headline = request.Headline.Trim();
         profile.Bio = request.Bio.Trim();
 
-        if (await _userManager.IsInRoleAsync(user, InstructorProfile.Role))
+        if (isInstructor)
         {
             await _db.SaveChangesAsync();
         }

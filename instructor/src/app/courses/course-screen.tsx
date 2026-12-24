@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { LectureStrip } from "@/components/lecture-strip";
-import type { Course } from "@/lib/courses";
+import { ReviewBadge } from "@/components/review-badge";
+import { type Course, load } from "@/lib/courses";
+import { priceLabel } from "@/lib/price";
 import { LectureList } from "./lecture-list";
+import { ReviewPanel } from "./review-panel";
 
 /** A course with its lectures. `children` is the lecture form that is open beside the list. */
-export function CourseScreen({
+export async function CourseScreen({
   course,
   lectureId,
   children,
@@ -14,6 +17,7 @@ export function CourseScreen({
   lectureId?: string;
   children?: React.ReactNode;
 }) {
+  const { acceptedTerms } = await load<{ acceptedTerms: boolean }>("/instructor/profile");
   return (
     <>
       <div className="flex flex-col gap-3">
@@ -24,6 +28,11 @@ export function CourseScreen({
         <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
           <div className="min-w-0 flex-[1_1_24rem]">
             <h1 className="wrap-anywhere">{course.title}</h1>
+            <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <span className="font-semibold">{priceLabel(course.priceCents)}</span>
+              {course.category && <span className="text-muted">{course.category}</span>}
+              <ReviewBadge review={course.review} isPublic={course.isPublic} />
+            </p>
             <p className={`mt-2 max-w-[64ch] whitespace-pre-line wrap-anywhere text-[#5f4551] ${children ? "max-lg:hidden" : ""}`}>
               {course.description}
             </p>
@@ -36,6 +45,7 @@ export function CourseScreen({
           <LectureStrip lectures={course.lectures} />
         </div>
       </div>
+      {!children && <ReviewPanel course={course} termsAccepted={acceptedTerms} />}
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <section className="flex min-w-0 flex-col gap-3">
           <div className="flex items-center justify-between gap-4">

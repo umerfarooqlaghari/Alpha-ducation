@@ -2,12 +2,12 @@
   {
     "id": "0e7ac6bd-7a55-8cc7-898a-a8c241f86b76",
     "file": "learn-design.json",
-    "version": "9bc1256d1bd1762d"
+    "version": "a0d8b0ba31ceaaca"
   },
   {
     "id": "c3b0874e-e626-831a-84d4-8dca38d55a1b",
     "file": "learn-accessibility.json",
-    "version": "9b4078126dc2efbd"
+    "version": "41b36fd4a209ee4a"
   },
   {
     "id": "f8c5d406-8dce-84e0-8f1c-e4ac313a9f51",
@@ -82,12 +82,12 @@
   {
     "id": "8c7dc18f-3a70-8a64-845d-159bbcc5ff95",
     "file": "learn-html.json",
-    "version": "6a3e595151fcab0f"
+    "version": "da420a3f119c3dac"
   },
   {
     "id": "e345ef6d-bd53-8fea-8c97-b18834a97702",
     "file": "learn-css.json",
-    "version": "12bc4bf4f1dfd3e0"
+    "version": "0a898954ed011aba"
   },
   {
     "id": "0902525e-45f5-8af8-8bf3-f2827afc1ea8",
@@ -97,7 +97,7 @@
   {
     "id": "24c2f0c1-ee6f-81c5-894d-8b25ba978765",
     "file": "learn-forms.json",
-    "version": "b8aa0f8a97facd5e"
+    "version": "d0426791558a832c"
   },
   {
     "id": "78dcb1d6-47f1-87fc-84f8-68799eace769",
@@ -107,7 +107,7 @@
   {
     "id": "752af7eb-75de-8da2-8228-cc136f2b7b17",
     "file": "learn-pwa.json",
-    "version": "c78a25d8df5dd509"
+    "version": "f06e9224e4033bc3"
   },
   {
     "id": "16b67f4f-4731-8c31-8aae-e1c3e50134fa",
@@ -117,122 +117,122 @@
   {
     "id": "aaccd23b-acfc-880d-86ad-fc77589445b9",
     "file": "learn-images.json",
-    "version": "984747ed019ea97e"
+    "version": "b7140a0e5a6536e6"
   },
   {
     "id": "8a4b76b7-f891-809e-819f-e12d417f0082",
     "file": "learn-privacy.json",
-    "version": "adff1e63e18b820d"
+    "version": "3e68977ad1215dd3"
   },
   {
     "id": "8cc526d8-1fe6-8c63-8468-f7e6308c1582",
     "file": "web-dev-for-beginners.json",
-    "version": "3f02d484860f4e75"
+    "version": "02ed5810335d0658"
   },
   {
     "id": "09b6db30-ebeb-8b8b-8e31-96d91f9b84b5",
     "file": "security-101.json",
-    "version": "e2a9a0ec78090ed2"
+    "version": "1b02159f2236f6f1"
   },
   {
     "id": "4597a278-5cdb-817e-8fb9-47c8c329dcf5",
     "file": "mastering-github-copilot.json",
-    "version": "487c7d251911bd25"
+    "version": "91af32dcdd59424c"
   },
   {
     "id": "678d3ad9-1d87-8a46-8d47-47a24d16bc7a",
     "file": "iot-for-beginners.json",
-    "version": "48d5fa923274c91e"
+    "version": "e8c587a3fc1d804f"
   },
   {
     "id": "4c861f9b-8407-8765-8a44-f22d3c617f30",
     "file": "xr-development-for-beginners.json",
-    "version": "0915c6f38579b704"
+    "version": "0daff7970167950e"
   },
   {
     "id": "07b2fbb7-07fd-8bbd-8967-e126f2aae598",
     "file": "git-novice.json",
-    "version": "100a9b8de39d0328"
+    "version": "16d46d9797e27b6e"
   },
   {
     "id": "36995c36-05f0-8065-80d9-7fce5e111aa9",
     "file": "shell-novice.json",
-    "version": "43095556b8bf5cbd"
+    "version": "15cf6487b2ad994b"
   },
   {
     "id": "ab2db0ba-44d8-806e-83d8-93b2e0686887",
     "file": "docker-introduction.json",
-    "version": "2e857e4e4453d889"
+    "version": "d821e9c6734065c5"
   },
   {
     "id": "829fd453-04a1-8c14-8922-1bde8bf2e857",
     "file": "comprehensive-rust.json",
-    "version": "c8ebac569af2d5ef"
+    "version": "dea3cfa31dce9029"
   },
   {
     "id": "9627543a-9f89-85ca-8d4c-7efc698b8eb3",
     "file": "school-of-sre.json",
-    "version": "a200ba8706f5a9a4"
+    "version": "ed50aac12689611e"
   },
   {
     "id": "727a826c-74c3-80f6-81bb-5f2d791a13bf",
     "file": "learn-go-with-tests.json",
-    "version": "12dfb36deb520794"
+    "version": "8019767a030393e6"
   },
   {
     "id": "76b7b2dd-bbbb-8625-8f1d-85ef73effbd6",
     "file": "whirlwind-tour-of-python.json",
-    "version": "69cc2b2fa2f20bf6"
+    "version": "4ec9fc64cdaf15b0"
   },
   {
     "id": "90aeccc2-ce41-81a7-80e0-e59ef8bca508",
     "file": "ml-for-beginners.json",
-    "version": "5534ef1c6b684df0"
+    "version": "9fff0efb7852fc05"
   },
   {
     "id": "d1606bc9-1bad-82da-86ec-99ab76a25c52",
     "file": "data-science-for-beginners.json",
-    "version": "e760b52dfa711b4f"
+    "version": "a878958bc8f0e31c"
   },
   {
     "id": "9747d627-434f-8c8e-83c4-219982b75a91",
     "file": "ai-for-beginners.json",
-    "version": "281d73ed5bbe2279"
+    "version": "e53c3333627458d9"
   },
   {
     "id": "f504cc14-b1c2-8a67-88ba-d3cf41f4074d",
     "file": "generative-ai-for-beginners.json",
-    "version": "08a4580444d11964"
+    "version": "22e5e567a51a21ba"
   },
   {
     "id": "414366a1-46c5-88f0-80a8-8e65597f6738",
     "file": "ai-agents-for-beginners.json",
-    "version": "568ef9e5a95cd981"
+    "version": "474f309843ed6332"
   },
   {
     "id": "7fd2a2d4-63c9-8b90-8fe0-56b6db8a02cf",
     "file": "llm-course.json",
-    "version": "0779339de024cd78"
+    "version": "b9cfca8b780b1458"
   },
   {
     "id": "4e6e7709-8d50-8ca6-8b1c-37cc4fc4d35f",
     "file": "agents-course.json",
-    "version": "86ff8145558e1e4e"
+    "version": "26dcef8182971146"
   },
   {
     "id": "52cac1c9-1aed-8a51-8ccb-f14dcbf30f7e",
     "file": "deep-rl-course.json",
-    "version": "7684b404e47bb5ea"
+    "version": "6fe161b3a07d4f94"
   },
   {
     "id": "5563c9cb-cfbf-86bf-8e4a-2b98e7333b57",
     "file": "audio-course.json",
-    "version": "d54be70fd4c334cc"
+    "version": "bff52b82d8db96f4"
   },
   {
     "id": "e33af410-786f-8e5b-8e39-55ce35762813",
     "file": "computer-vision-course.json",
-    "version": "a22e3b6a97d46f54"
+    "version": "9f5eb1afc2d7759d"
   },
   {
     "id": "378475df-f64c-8a88-88a1-9926baeb1604",
@@ -242,11 +242,11 @@
   {
     "id": "58b98a11-2601-868a-8ace-e66ef16a50d8",
     "file": "sql-novice-survey.json",
-    "version": "2f45256b2bff2c88"
+    "version": "b8175cffc29a1c24"
   },
   {
     "id": "2ae93669-dfd5-8697-8150-b5b4c972838d",
     "file": "spreadsheet-ecology-lesson.json",
-    "version": "f49db03c722d418f"
+    "version": "e03644adc80221bd"
   }
 ]

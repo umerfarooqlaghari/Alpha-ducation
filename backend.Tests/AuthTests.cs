@@ -1,3 +1,4 @@
+using AlphaDucation.Api.Models;
 using System.IdentityModel.Tokens.Jwt;
 using System.Net;
 using System.Net.Http.Headers;
@@ -243,7 +244,7 @@ public sealed class AuthTests : ApiTest
     {
         await using var app = CreateApp("test-only-key-that-is-at-least-32-chars");
         var client = app.CreateClient();
-        var profile = new { headline = "Data analyst", bio = "Ten years of Python." };
+        var profile = new { headline = "Data analyst", bio = "Ten years of Python.", acceptedTerms = InstructorTerms.Version };
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.PutAsJsonAsync("/api/instructor/profile", profile)).StatusCode);
 
         await UseToken(client, await client.PostAsJsonAsync("/api/auth/register", new { email = "student@example.com", password = "Passw0rd1", fullName = "Test Student" }));

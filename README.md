@@ -84,7 +84,11 @@ npm run dev
 
 Runs on `http://localhost:3002`. It uses `NEXT_PUBLIC_API_URL` the same way as the student site. Environment template: `instructor/.env.example`.
 
-One account works on both sites. Someone who learns on the student site logs in here with the same details and fills in an instructor profile, which gives the account the Instructor role. The sites link to each other through `src/lib/sites.ts` in each app.
+One account works on both sites. Someone who learns on the student site logs in here with the same details and fills in an instructor profile, which gives the account the Instructor role. They also accept the terms on `/terms`. When that text changes, change `TERMS_VERSION` in `instructor/src/lib/terms.ts` and `InstructorTerms.Version` in the API together.
+
+An instructor sets a price and sends the course for review. The public sees the approved copy (`CourseRelease`), and later changes need another review. Reviewers work on `/review` of the instructor site. They are the addresses in `ReviewerEmails` in `backend/appsettings.json`, and must log in with Google or Apple, because anyone can sign up with any address and a password.
+
+ The sites link to each other through `src/lib/sites.ts` in each app.
 
 ## Deploying the web apps to Cloudflare
 
