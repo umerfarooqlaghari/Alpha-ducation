@@ -35,3 +35,5 @@ jobs:
         env:
           ConnectionStrings__DefaultConnection: Host=localhost;Username=postgres;Password=postgres
           Jwt__Key: only-for-this-check-and-at-least-32-characters
+      # The deploy builds this image, so a problem in it should show here first.
+      - run: docker build backend
