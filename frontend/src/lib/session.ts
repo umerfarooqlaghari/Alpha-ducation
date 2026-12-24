@@ -28,9 +28,11 @@ export async function getUser(): Promise<User | null> {
   return { id, email, fullName };
 }
 
-/** Google's public client ID, or null when the API has Google sign-in turned off or cannot be reached. */
-export async function getGoogleClientId(): Promise<string | null> {
-  const response = await callApi("/auth/google").catch(() => null);
+export type Provider = "google" | "apple";
+
+/** The provider's public client ID, or null when the API has it turned off or cannot be reached. */
+export async function getClientId(provider: Provider): Promise<string | null> {
+  const response = await callApi(`/auth/${provider}`).catch(() => null);
   return response?.ok ? (await response.json()).clientId : null;
 }
 

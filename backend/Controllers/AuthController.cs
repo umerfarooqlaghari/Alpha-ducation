@@ -16,22 +16,28 @@ public sealed class AuthController : ControllerBase
     private readonly SignInManager<ApplicationUser> _signInManager;
     private readonly ITokenService _tokenService;
     private readonly IGoogleSignInService _google;
+    private readonly IAppleSignInService _apple;
 
     public AuthController(
         UserManager<ApplicationUser> userManager,
         SignInManager<ApplicationUser> signInManager,
         ITokenService tokenService,
-        IGoogleSignInService google)
+        IGoogleSignInService google,
+        IAppleSignInService apple)
     {
         _userManager = userManager;
         _signInManager = signInManager;
         _tokenService = tokenService;
         _google = google;
+        _apple = apple;
     }
 
     public sealed record RegisterRequest([Required] string Email, [Required] string Password, [Required] string FullName);
     public sealed record LoginRequest([Required] string Email, [Required] string Password);
     public sealed record GoogleRequest([Required] string Code, [Required] string RedirectUri, [Required] string Nonce);
+
+    /// <summary>Apple gives the name to the browser, and only the first time someone signs in.</summary>
+    public sealed record AppleRequest([Required] string Code, [Required] string RedirectUri, [Required] string Nonce, string? Name);
 
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request)
@@ -102,7 +108,32 @@ public sealed class AuthController : ControllerBase
             return Unauthorized(new { message = "Google sign-in failed." });
         }
 
-        const string provider = "Google";
+        return await SignInExternalAsync("Google", profile);
+    }
+
+    [HttpGet("apple")]
+    public IActionResult AppleSettings() =>
+        _apple.ClientId is { } clientId ? Ok(new { clientId }) : NotFound();
+
+    [HttpPost("apple")]
+    public async Task<IActionResult> Apple([FromBody] AppleRequest request, CancellationToken cancellationToken)
+    {
+        if (_apple.ClientId is null)
+        {
+            return NotFound();
+        }
+
+        var profile = await _apple.GetProfileAsync(request.Code, request.RedirectUri, request.Nonce, cancellationToken);
+        if (profile is null)
+        {
+            return Unauthorized(new { message = "Apple sign-in failed." });
+        }
+
+        return await SignInExternalAsync("Apple", profile with { Name = request.Name });
+    }
+
+    private async Task<IActionResult> SignInExternalAsync(string provider, ExternalProfile profile)
+    {
         var user = await _userManager.FindByLoginAsync(provider, profile.Subject);
         if (user is null)
         {
@@ -115,13 +146,16 @@ public sealed class AuthController : ControllerBase
                     UserName = profile.Email,
                     Email = profile.Email,
                     EmailConfirmed = true,
-                    FullName = profile.Name
+                    FullName = !string.IsNullOrWhiteSpace(profile.Name) ? profile.Name.Trim()
+                        // A hidden Apple address starts with random characters, which make no sense as a name.
+                        : profile.Email.EndsWith("@privaterelay.appleid.com", StringComparison.OrdinalIgnoreCase) ? "Student"
+                        : profile.Email.Split('@')[0]
                 };
                 result = await _userManager.CreateAsync(user);
             }
             else if (!user.EmailConfirmed)
             {
-                // Nobody proved they own this email at sign-up, so the password may be a stranger's. Google has
+                // Nobody proved they own this email at sign-up, so the password may be a stranger's. The provider has
                 // now proved who owns it, so that password must stop working before the account is linked.
                 user.EmailConfirmed = true;
                 result = await _userManager.RemovePasswordAsync(user);

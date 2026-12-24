@@ -27,6 +27,7 @@ Copy `.env.example` to `.env` (gitignored) and fill in your credentials. The `ap
 - **Postgres**: `ConnectionStrings__DefaultConnection`. The value in `.env.example` matches the container above, and a commented line shows the format for PlanetScale. The API creates or updates its tables in this database each time it starts.
 - **JWT key**: `Jwt__Key`, at least 32 characters. The API does not start without it. Generate one with `openssl rand -base64 48`.
 - **Google sign-in**: `OAuth__Google__ClientId`, `OAuth__Google__ClientSecret`. Optional; the button is hidden until both are set. See [Google sign-in](#google-sign-in).
+- **Apple sign-in**: `OAuth__Apple__TeamId`, `OAuth__Apple__ClientId`, `OAuth__Apple__KeyId`, `OAuth__Apple__PrivateKey`. Optional; the button is hidden until all four are set. See [Apple sign-in](#apple-sign-in).
 - **Cloudflare (shared)**: `Cloudflare__AccountId`, `Cloudflare__ApiToken`
 - **Cloudflare D1**: `Cloudflare__D1__DatabaseId`
   - Optional. `ICloudflareD1Service` queries D1 via Cloudflare's REST API; user accounts do not use it.
@@ -96,3 +97,15 @@ In [Google Auth Platform > Clients](https://console.developers.google.com/auth/c
 Add one for each other address the student site runs on. Then set `OAuth__Google__ClientId` and `OAuth__Google__ClientSecret` as secrets on the API's Worker, `alpha-ducation`, and in `backend/.env` for local use.
 
 An account with the same email is linked. If that email was never confirmed, linking removes the account's password, because whoever chose it did not prove they own the email.
+
+## Apple sign-in
+
+This needs a paid Apple Developer account. Under [Certificates, Identifiers & Profiles](https://developer.apple.com/account/resources/identifiers/list):
+
+1. Create an App ID with Sign in with Apple enabled.
+2. Create a Services ID, enable Sign in with Apple on it, and configure it with the domain `alpha-ducation-frontend.mumerfarooqlaghari.workers.dev` and the return URL `https://alpha-ducation-frontend.mumerfarooqlaghari.workers.dev/auth/apple/callback`.
+3. Create a key with Sign in with Apple enabled, and download its `.p8` file. Apple allows one download.
+
+Then set the four secrets on the API's Worker. `ClientId` is the Services ID, and `PrivateKey` is the contents of the `.p8` file. Apple does not accept `localhost`, so a real sign-in only works on the deployed site.
+
+Accounts link by email as with Google. People who hide their email get an `@privaterelay.appleid.com` address, which cannot match an account they already have. To email those addresses, first register the sending domain with Apple.
