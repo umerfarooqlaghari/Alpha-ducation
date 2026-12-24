@@ -111,7 +111,7 @@ To try an app in Cloudflare's runtime on your computer, run `npm run preview` in
 | `https://admin.edlumio.com` | `alpha-ducation-admin` |
 | `https://api.edlumio.com` | `alpha-ducation` |
 
-These are set in Cloudflare under each Worker's Domains settings, not in `wrangler.jsonc`: adding `routes` there would switch off the `workers.dev` addresses, which still work. `www.edlumio.com` redirects to `edlumio.com` through a redirect rule on the domain.
+`https://cdn.edlumio.com` is also `alpha-ducation`. Its two addresses are in `backend/wrangler.jsonc`, with `workers_dev` on so that its `workers.dev` address still works. The other addresses are set in Cloudflare under each Worker's Domains settings. `www.edlumio.com` redirects to `edlumio.com` through a redirect rule on the domain.
 
 ## Course library
 
