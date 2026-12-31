@@ -7,7 +7,7 @@
   },
   "devDependencies": {
     "hast-util-to-string": "^3.0.1",
-    "js-yaml": "^4.3.3",
+    "js-yaml": "^5.6.1",
     "json5": "^2.2.3",
     "rehype-highlight": "^7.0.2",
     "rehype-katex": "^7.0.1",
